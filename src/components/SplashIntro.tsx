@@ -23,17 +23,13 @@ export default function SplashIntro() {
   useEffect(() => {
     // Only run splash on homepage on initial visit
     if (pathname !== "/") {
-      setShowSplash(false);
       return;
     }
 
     const hasAnimated = sessionStorage.getItem("splash_animated");
     if (hasAnimated) {
-      setShowSplash(false);
       return;
     }
-
-    setShowSplash(true);
 
     const updateTargetCoords = () => {
       const targetEl = document.getElementById("navbar-logomark-target");
@@ -61,7 +57,11 @@ export default function SplashIntro() {
       }
     };
 
-    updateTargetCoords();
+    const startTimer = setTimeout(() => {
+      setShowSplash(true);
+      updateTargetCoords();
+    }, 0);
+
     window.addEventListener("resize", updateTargetCoords);
 
     const flyTimer = setTimeout(() => {
@@ -76,13 +76,12 @@ export default function SplashIntro() {
     }, 1500);
 
     return () => {
+      clearTimeout(startTimer);
       window.removeEventListener("resize", updateTargetCoords);
       clearTimeout(flyTimer);
       clearTimeout(doneTimer);
     };
   }, [pathname]);
-
-  if (!showSplash) return null;
 
   return (
     <AnimatePresence>
