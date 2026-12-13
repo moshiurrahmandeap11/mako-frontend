@@ -66,7 +66,7 @@ function MiniPlanToggle({ cycle, onChange, id }: MiniToggleProps) {
 export default function PricingPlansView({ className = "" }: { className?: string }) {
   const router = useRouter();
   const { data: session } = authClient.useSession();
-  const [currentTier, setCurrentTier] = useState<string | null>(null);
+  const [fetchedTier, setFetchedTier] = useState<string | null>(null);
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   // Independent animated toggles for Starter and Pro cards
@@ -74,22 +74,24 @@ export default function PricingPlansView({ className = "" }: { className?: strin
   const [proCycle, setProCycle] = useState<PlanCycle>("monthly");
 
   useEffect(() => {
-    if (session) {
-      fetchApi("/api/merchant/me")
-        .then((data) => {
-          if (data?.merchant?.planTier) {
-            setCurrentTier(data.merchant.planTier);
-          } else {
-            setCurrentTier("FREE");
-          }
-        })
-        .catch(() => {
-          setCurrentTier("FREE");
-        });
-    } else {
-      setCurrentTier(null);
-    }
+    if (!session) return;
+    let cancelled = false;
+    (fetchApi("/api/merchant/me") as Promise<{ merchant?: { planTier?: string } }>)
+      .then((data) => {
+        if (cancelled) return;
+        setFetchedTier(data?.merchant?.planTier || "FREE");
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setFetchedTier("FREE");
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [session]);
+
+  const currentTier = session ? fetchedTier : null;
 
   const handleSelectPlan = async (tierKey: string, cycle: PlanCycle, defaultHref: string) => {
     if (tierKey === currentTier && cycle === "monthly") {
