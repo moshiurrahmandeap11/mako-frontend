@@ -37,7 +37,7 @@ export default function FooterSection() {
           </h2>
 
           <p className="text-xs sm:text-sm text-[#9D9DA6] max-w-lg mx-auto font-normal leading-relaxed">
-            Your storefront AI assistant should serve you, not the other way around. We're happy to help you scale your store.
+            Your storefront AI assistant should serve you, not the other way around. We&apos;re happy to help you scale your store.
           </p>
 
           {/* Email Input Form Pill */}
@@ -92,27 +92,27 @@ export default function FooterSection() {
               </h4>
               <ul className="space-y-2 text-xs text-[#9D9DA6] font-normal">
                 <li>
-                  <Link href="#features" className="hover:text-[#1DBF73] transition-colors">
+                  <Link href="/#features" className="hover:text-[#1DBF73] transition-colors">
                     RAG Smart Search
                   </Link>
                 </li>
                 <li>
-                  <Link href="#features" className="hover:text-[#1DBF73] transition-colors">
+                  <Link href="/#features" className="hover:text-[#1DBF73] transition-colors">
                     Cart Event Bridge
                   </Link>
                 </li>
                 <li>
-                  <Link href="#features" className="hover:text-[#1DBF73] transition-colors">
+                  <Link href="/#features" className="hover:text-[#1DBF73] transition-colors">
                     Web Policy Scraper
                   </Link>
                 </li>
                 <li>
-                  <Link href="#features" className="hover:text-[#1DBF73] transition-colors">
+                  <Link href="/#features" className="hover:text-[#1DBF73] transition-colors">
                     Widget Customizer
                   </Link>
                 </li>
                 <li>
-                  <Link href="#pricing" className="hover:text-[#1DBF73] transition-colors">
+                  <Link href="/#pricing" className="hover:text-[#1DBF73] transition-colors">
                     Pricing &amp; Refills
                   </Link>
                 </li>
