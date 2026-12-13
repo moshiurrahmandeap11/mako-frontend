@@ -1,4 +1,4 @@
-import { Target, Lightbulb, ShoppingBag, MessageSquareText } from "lucide-react";
+import { Target, ShoppingBag, MessageSquareText } from "lucide-react";
 
 export default function AboutMissionSection() {
   return (
