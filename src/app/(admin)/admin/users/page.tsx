@@ -7,6 +7,30 @@ import { ChevronLeft, ChevronRight, Filter, Search, X } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
+interface AdminMerchantItem {
+  id: string;
+  name?: string;
+  email: string;
+  planTier: string;
+  role?: string;
+  allowedDomains?: string[];
+  extraCredits?: number;
+  messagesUsedThisMonth?: number;
+  tokensUsedThisMonth?: number;
+  totalMessages?: number;
+  totalTokensUsed?: number;
+  createdAt: string;
+}
+
+interface AdminMerchantsResponse {
+  merchants?: AdminMerchantItem[];
+  pagination?: {
+    total?: number;
+    totalPages?: number;
+    page?: number;
+  };
+}
+
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -14,9 +38,9 @@ export default function AdminUsersPage() {
   const [page, setPage] = useState(1);
 
   // Modals state
-  const [editingMerchant, setEditingMerchant] = useState<any | null>(null);
+  const [editingMerchant, setEditingMerchant] = useState<AdminMerchantItem | null>(null);
   const [newPlan, setNewPlan] = useState("PRO");
-  const [extraCreditsModal, setExtraCreditsModal] = useState<any | null>(null);
+  const [extraCreditsModal, setExtraCreditsModal] = useState<AdminMerchantItem | null>(null);
   const [creditsInput, setCreditsInput] = useState("");
 
   const { data, isLoading } = useQuery({
@@ -24,7 +48,7 @@ export default function AdminUsersPage() {
     queryFn: () =>
       api.get(
         `/api/admin/merchants?search=${search}&tier=${tierFilter}&page=${page}`,
-      ) as Promise<any>,
+      ) as Promise<AdminMerchantsResponse>,
   });
 
   const merchants = data?.merchants || [];
@@ -154,7 +178,7 @@ export default function AdminUsersPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7]">
-              {merchants.map((m: any) => (
+              {merchants.map((m: AdminMerchantItem) => (
                 <tr
                   key={m.id}
                   className="text-[#222325] hover:bg-[#F7F7F7] transition"
@@ -241,7 +265,7 @@ export default function AdminUsersPage() {
         )}
 
         {/* Pagination Bar */}
-        {pagination?.totalPages > 1 && (
+        {(pagination?.totalPages ?? 1) > 1 && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#E4E5E7] mt-4 text-xs text-[#74767E]">
             <div>
               Showing page <strong className="text-[#222325]">{page}</strong> of{" "}
