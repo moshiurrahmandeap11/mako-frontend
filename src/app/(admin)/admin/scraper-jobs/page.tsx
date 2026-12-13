@@ -3,16 +3,34 @@
 import React from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
-import { Globe2, CheckCircle2, RefreshCw } from "lucide-react";
+import { CheckCircle2, RefreshCw } from "lucide-react";
 import Button from "@/components/Button";
 import toast from "react-hot-toast";
+
+interface ScraperMerchant {
+  merchantId: string;
+  merchantName: string;
+  merchantEmail: string;
+  domains?: string[];
+  chunksCount: number;
+  productsCount: number;
+  crawlStatus?: {
+    isScraping?: boolean;
+    pagesCrawled?: number;
+  };
+}
+
+interface ScraperOverviewResponse {
+  totalChunks?: number;
+  merchants?: ScraperMerchant[];
+}
 
 export default function AdminScraperJobsPage() {
   const queryClient = useQueryClient();
 
-  const { data, isLoading } = useQuery({
+  const { data } = useQuery({
     queryKey: ["adminScraperOverview"],
-    queryFn: () => api.get("/api/admin/scraper/overview") as Promise<any>,
+    queryFn: () => api.get("/api/admin/scraper/overview") as Promise<ScraperOverviewResponse>,
     refetchInterval: 8000,
   });
 
@@ -26,8 +44,8 @@ export default function AdminScraperJobsPage() {
       toast.success("Background crawl triggered successfully!");
       queryClient.invalidateQueries({ queryKey: ["adminScraperOverview"] });
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.error || "Failed to trigger scrape.");
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to trigger scrape.");
     },
   });
 
@@ -63,7 +81,7 @@ export default function AdminScraperJobsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7]">
-              {merchants.map((m: any) => {
+              {merchants.map((m: ScraperMerchant) => {
                 const isScraping = m.crawlStatus?.isScraping;
                 return (
                   <tr key={m.merchantId} className="text-[#222325] hover:bg-[#F7F7F7] transition">
@@ -80,7 +98,7 @@ export default function AdminScraperJobsPage() {
                       {isScraping ? (
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-50 text-amber-600 border border-amber-200 text-[10px] font-normal animate-pulse">
                           <RefreshCw className="w-3 h-3 animate-spin" />
-                          Crawling ({m.crawlStatus.pagesCrawled} pages)
+                          Crawling ({m.crawlStatus?.pagesCrawled ?? 0} pages)
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-[#1DBF73] border border-emerald-200 text-[10px] font-normal">
