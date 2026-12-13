@@ -1,7 +1,7 @@
 import BlogDetailClient from "@/components/blog/BlogDetailClient";
 import { LogoMark } from "@/components/Logo";
 import { ChevronRight, Clock } from "lucide-react";
-import { Metadata, ResolvingMetadata } from "next";
+import { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -29,10 +29,35 @@ async function fetchBlog(slug: string) {
   }
 }
 
+interface RelatedBlog {
+  id: string;
+  slug: string;
+  category: string;
+  title: string;
+  excerpt?: string | null;
+}
+
+function sanitizeBlogHtml(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
+    .replace(/<\/?script\b[^>]*>/gi, "")
+    .replace(/<(?:iframe|object|embed)\b[^>]*>[\s\S]*?<\/(?:iframe|object|embed)>/gi, "")
+    .replace(/<\/?(?:iframe|object|embed)\b[^>]*>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(
+      /(\b(?:href|src|action|formaction|xlink:href)\s*=\s*)(["'])\s*(?:j\s*a\s*v\s*a\s*s\s*c\s*r\s*i\s*p\s*t|v\s*b\s*s\s*c\s*r\s*i\s*p\s*t|data\s*:\s*text\/html)\s*:[^"']*\2/gi,
+      "$1$2#$2",
+    )
+    .replace(
+      /(\b(?:href|src|action|formaction|xlink:href)\s*=\s*)(?:javascript|vbscript|data:text\/html):[^\s>]*/gi,
+      "$1#",
+    );
+}
+
 // Next.js Dynamic SEO Metadata Engine
 export async function generateMetadata(
   { params }: Props,
-  parent: ResolvingMetadata,
 ): Promise<Metadata> {
   const { slug } = await params;
   const data = await fetchBlog(slug);
@@ -53,7 +78,7 @@ export async function generateMetadata(
   const canonical =
     blog.canonicalUrl || `https://labtoai.com/blog/${blog.slug}`;
   const ogImg =
-    blog.ogImage || blog.coverImage || "https://labtoai.com/og-blog.png";
+    blog.ogImage || blog.coverImage || "https://labtoai.com/og-image.png";
 
   return {
     title: `${title} — Labto AI Blog`,
@@ -110,7 +135,7 @@ export default async function SingleBlogPage({ params }: Props) {
     description: blog.excerpt || blog.metaDescription,
     image: blog.coverImage
       ? [blog.coverImage]
-      : ["https://labtoai.com/og-blog.png"],
+      : ["https://labtoai.com/og-image.png"],
     datePublished: blog.publishedAt || blog.createdAt,
     dateModified: blog.updatedAt || blog.createdAt,
     author: {
@@ -123,7 +148,7 @@ export default async function SingleBlogPage({ params }: Props) {
       name: "Labto AI",
       logo: {
         "@type": "ImageObject",
-        url: "https://labtoai.com/logo.png",
+        url: "https://labtoai.com/labto-ai-logo.svg",
       },
     },
     mainEntityOfPage: {
@@ -138,7 +163,9 @@ export default async function SingleBlogPage({ params }: Props) {
       {/* Inject Google SEO Structured Data */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
 
       <article className="w-11/12 lg:w-full max-w-9/12 mx-auto px-4 lg:px-0 text-left space-y-8 min-w-0">
@@ -213,6 +240,7 @@ export default async function SingleBlogPage({ params }: Props) {
         {/* Cover Image */}
         {blog.coverImage && (
           <div className="w-full rounded-md overflow-hidden border border-[#E4E5E7] max-h-120 bg-[#F4F4F5]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={blog.coverImage}
               alt={blog.title}
@@ -223,7 +251,9 @@ export default async function SingleBlogPage({ params }: Props) {
 
         {/* Rich Text Body Content with Responsive Overflow Guard */}
         <div className="blog-rich-content prose prose-neutral max-w-none w-full min-w-0 break-words overflow-hidden prose-headings:font-normal prose-headings:text-[#222325] prose-h2:text-2xl prose-h3:text-xl prose-p:text-[#4B5563] prose-p:leading-relaxed prose-a:text-[#1DBF73] prose-a:font-medium hover:prose-a:underline prose-img:rounded-md prose-img:border prose-img:border-[#E4E5E7] prose-blockquote:border-l-[#1DBF73] prose-blockquote:text-[#374151] prose-blockquote:font-normal prose-code:bg-gray-100 prose-code:text-[#222325] prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-xs">
-          <div dangerouslySetInnerHTML={{ __html: blog.content }} />
+          <div
+            dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.content) }}
+          />
         </div>
 
         {/* Tags */}
@@ -250,7 +280,7 @@ export default async function SingleBlogPage({ params }: Props) {
               Related Articles
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {relatedBlogs.map((rel: any) => (
+              {relatedBlogs.map((rel: RelatedBlog) => (
                 <Link
                   key={rel.id}
                   href={`/blog/${rel.slug}`}
