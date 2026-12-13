@@ -17,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 function extractDomainFromUrl(url: string): string {
   if (!url) return "global";
@@ -82,6 +82,15 @@ export default function KnowledgeBasePage() {
   const [docError, setDocError] = useState("");
 
   const [rescapingAll, setRescrapingAll] = useState(false);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+    };
+  }, []);
 
   const loadKnowledge = async () => {
     setLoading(true);
@@ -99,6 +108,33 @@ export default function KnowledgeBasePage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const pollScrapeStatus = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    let attempts = 0;
+    pollIntervalRef.current = setInterval(async () => {
+      attempts += 1;
+      try {
+        const status = await fetchApi<{ isScraping?: boolean }>("/api/knowledge/scrape-status");
+        if (!status.isScraping || attempts >= 60) {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+          setRescrapingAll(false);
+          loadKnowledge();
+        }
+      } catch {
+        if (attempts >= 60 && pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+          setRescrapingAll(false);
+        }
+      }
+    }, 2500);
   };
 
   useEffect(() => {
@@ -138,7 +174,8 @@ export default function KnowledgeBasePage() {
             .toLowerCase()
             .replace(/^https?:\/\//, "")
             .split("/")[0]
-            .split(":")[0],
+            .split(":")[0]
+            .replace(/^www\./, ""),
       )
       .filter(Boolean);
 
@@ -216,6 +253,10 @@ export default function KnowledgeBasePage() {
   const handleUploadDoc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!docFile) return;
+    if (docFile.size > 7 * 1024 * 1024) {
+      setDocError("File size must be 7MB or less.");
+      return;
+    }
     setDocError("");
     setUploadingDoc(true);
 
@@ -289,6 +330,7 @@ export default function KnowledgeBasePage() {
         showConfirmButton: false,
       });
       loadKnowledge();
+      pollScrapeStatus();
     } catch (err: unknown) {
       setUrlError(err instanceof Error ? err.message : "Failed to crawl and index URL");
     } finally {
@@ -328,6 +370,7 @@ export default function KnowledgeBasePage() {
         showConfirmButton: false,
       });
       loadKnowledge();
+      pollScrapeStatus();
     } catch (err: unknown) {
       setNoteError(err instanceof Error ? err.message : "Failed to save note");
     } finally {
@@ -446,14 +489,13 @@ export default function KnowledgeBasePage() {
               isSpecificDomain ? selectedDomain : "all stores"
             } in the background.`,
         });
-        loadKnowledge();
+        pollScrapeStatus();
       } catch (err: unknown) {
         swal.fire({
           icon: "error",
           title: "Crawl Failed",
           text: err instanceof Error ? err.message : "Unable to initiate domain crawl",
         });
-      } finally {
         setRescrapingAll(false);
       }
     }
@@ -611,7 +653,7 @@ export default function KnowledgeBasePage() {
             }`}
             strokeWidth={1.5}
           />
-          <span className="truncate">
+          <span className="whitespace-nowrap">
             {rescapingAll
               ? "Crawling..."
               : selectedDomain !== "all" && selectedDomain !== "global"
@@ -781,15 +823,16 @@ export default function KnowledgeBasePage() {
                       key={chunk.id}
                       className="hover:bg-[#F7F7F7] transition-colors"
                     >
-                      <td className="py-4 px-4 align-top w-1/4">
+                      <td className="py-4 px-4 align-top max-w-[260px]">
                         {chunk.url.startsWith("http") ? (
                           <a
                             href={chunk.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-[#1DBF73] hover:underline break-all text-xs font-normal"
+                            title={chunk.url}
+                            className="inline-flex items-center gap-1.5 text-[#1DBF73] hover:underline text-xs font-normal max-w-full"
                           >
-                            {chunk.url}
+                            <span className="truncate">{chunk.url}</span>
                             <ExternalLink
                               className="w-3 h-3 shrink-0"
                               strokeWidth={1.5}
@@ -907,7 +950,7 @@ export default function KnowledgeBasePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={scrapingUrl}
+                  disabled={scrapingUrl || !urlInput.trim()}
                   variant="primary"
                   className="text-xs !font-normal"
                 >
@@ -1059,7 +1102,7 @@ export default function KnowledgeBasePage() {
 
             <p className="text-xs text-[#62646A]">
               Upload brand guidelines, return policies, user manuals, or FAQs
-              (.pdf, .docx, .txt, .md). The backend will extract, chunk, and
+              (.pdf, .txt, .md). The backend will extract, chunk, and
               index vector embeddings into pgvector memory.
             </p>
 
@@ -1119,7 +1162,7 @@ export default function KnowledgeBasePage() {
               >
                 <input
                   type="file"
-                  accept=".pdf, .docx, .doc, .txt, .md"
+                  accept=".pdf,.txt,.md"
                   onChange={(e) => setDocFile(e.target.files?.[0] || null)}
                   className="hidden"
                   id="docFileInput"
@@ -1142,7 +1185,7 @@ export default function KnowledgeBasePage() {
                         : "Click or Drag & Drop PDF / Document here"}
                   </p>
                   <p className="text-[11px] text-[#74767E]">
-                    Supports .pdf, .docx, .txt, .md files up to 15MB
+                    Supports .pdf, .txt, .md files up to 7MB
                   </p>
                 </label>
               </div>
