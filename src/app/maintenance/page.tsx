@@ -4,32 +4,36 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/axios";
-import { Wrench, RefreshCw, Shield, ArrowRight } from "lucide-react";
+import { Wrench, RefreshCw, Shield } from "lucide-react";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import Button from "@/components/Button";
+
+interface PublicPlatformSettings {
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+}
 
 export default function MaintenancePage() {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
 
-  const { data, refetch } = useQuery({
+  const { data, refetch } = useQuery<PublicPlatformSettings>({
     queryKey: ["publicPlatformSettings"],
-    queryFn: () => api.get("/api/settings/public") as Promise<any>,
+    queryFn: () => api.get("/api/settings/public") as Promise<PublicPlatformSettings>,
     refetchInterval: 15000,
   });
 
-  const isMaintenance = data?.maintenanceMode ?? true;
   const message =
     data?.maintenanceMessage ||
     "Labto AI is currently undergoing scheduled platform maintenance and system upgrades. We will be back online shortly.";
 
   const handleRefresh = async () => {
     setChecking(true);
-    const res: any = await refetch();
+    const res = await refetch();
     setChecking(false);
     if (res?.data && res.data.maintenanceMode === false) {
-      router.push("/dashboard");
+      router.push("/");
     }
   };
 
@@ -37,7 +41,7 @@ export default function MaintenancePage() {
     <div className="min-h-screen bg-[#F7F7F7] text-[#222325] flex flex-col justify-between p-6">
       {/* Top Header */}
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
-        <Logo id="maint-logo" markId="maint-logo-target" href="/" />
+        <Logo id="maint-logo" markId="maint-logo-target" href="" />
         <Link
           href="/login?redirect=/admin"
           className="text-xs text-[#74767E] hover:text-[#222325] flex items-center gap-1 transition"
