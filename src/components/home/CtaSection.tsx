@@ -26,10 +26,10 @@ export default function CtaSection() {
           {/* Left Content Column */}
           <div className="relative z-10 max-w-xl text-left space-y-4">
             <h2 className="font-degular text-2xl sm:text-3xl lg:text-4xl font-extrabold !text-white text-white tracking-tight leading-tight">
-              Let's Get In Touch.
+              Let&apos;s Get In Touch.
             </h2>
             <p className="text-white/90 text-xs sm:text-sm leading-relaxed max-w-lg">
-              Your storefront AI assistant should serve you, not the other way around. We're happy to help you scale your store.
+              Your storefront AI assistant should serve you, not the other way around. We&apos;re happy to help you scale your store.
             </p>
 
             {/* Button matching Button component border-radius (rounded-md) */}
