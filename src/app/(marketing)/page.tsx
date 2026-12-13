@@ -1,3 +1,4 @@
+import CollaborationsSection from "@/components/home/CollaborationsSection";
 import FaqSection from "@/components/home/FaqSection";
 import FeaturesSection from "@/components/home/FeaturesSection";
 import HeroSection from "@/components/home/HeroSection";
@@ -43,6 +44,7 @@ export default function LandingPage() {
         <PlatformLogosBar />
         <FeaturesSection />
         <HowItWorksSection />
+        <CollaborationsSection />
         <PricingSection />
         <FaqSection />
       </div>

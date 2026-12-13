@@ -43,7 +43,7 @@ export default function HeroSection() {
             transition={{ duration: 0.6, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             className="font-inter text-xs sm:text-sm lg:text-base text-[#6e797b] max-w-xl mx-auto font-normal leading-relaxed"
           >
-            The autonomous AI assistant that helps e-commerce teams own every customer interaction, from question resolution to 1-click cart checkout.
+            The autonomous AI assistant that helps e-commerce stores, organizations, and websites own every visitor interaction, from instant answers to 1-click cart checkout.
           </motion.p>
 
           {/* Floating Email CTA Pill Form */}
