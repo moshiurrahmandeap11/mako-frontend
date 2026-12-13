@@ -352,13 +352,13 @@ export default function ApiKeysPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#E4E5E7] bg-[#F7F7F7] text-xs font-normal text-[#74767E]">
-                <th className="py-3 px-3 font-normal">Name / Key Prefix</th>
-                <th className="py-3 px-3 font-normal">Template</th>
-                <th className="py-3 px-3 font-normal">Allowed Domains</th>
-                <th className="py-3 px-3 font-normal">Status</th>
-                <th className="py-3 px-3 font-normal hidden xl:table-cell">Created</th>
-                <th className="py-3 px-3 font-normal hidden lg:table-cell">Last Used</th>
-                <th className="py-3 px-3 font-normal text-right whitespace-nowrap">Actions</th>
+                <th className="py-3 px-2.5 font-normal">Name / Key</th>
+                <th className="py-3 px-2.5 font-normal">Template</th>
+                <th className="py-3 px-2.5 font-normal hidden sm:table-cell">Domains</th>
+                <th className="py-3 px-2.5 font-normal">Status</th>
+                <th className="py-3 px-2.5 font-normal hidden xl:table-cell">Created</th>
+                <th className="py-3 px-2.5 font-normal hidden xl:table-cell">Last Used</th>
+                <th className="py-3 px-2.5 font-normal text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7] text-xs text-[#404145]">
@@ -385,15 +385,15 @@ export default function ApiKeysPage() {
               ) : (
                 keys.map((k) => (
                   <tr key={k.id} className="hover:bg-[#F7F7F7] transition">
-                    <td className="py-3 px-3">
-                      <p className="font-normal text-[#222325] text-xs">
+                    <td className="py-3 px-2.5 max-w-[160px]">
+                      <p className="font-normal text-[#222325] text-xs truncate">
                         {k.name || "Chatbot API Key"}
                       </p>
-                      <p className="font-mono text-[11px] text-[#62646A] font-normal">
-                        {k.keyPrefix}****************
+                      <p className="font-mono text-[11px] text-[#62646A] font-normal truncate">
+                        {k.keyPrefix}••••••••
                       </p>
                     </td>
-                    <td className="py-3 px-3">
+                    <td className="py-3 px-2.5">
                       <span className="inline-block px-2 py-0.5 rounded-md text-xs font-normal bg-[#F0F2F5] text-[#62646A] border border-[#E4E5E7] whitespace-nowrap">
                         {k.template || "Customer Support"}
                       </span>

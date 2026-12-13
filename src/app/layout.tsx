@@ -39,6 +39,7 @@ import MaintenanceProvider from "@/components/MaintenanceProvider";
 import QueryProvider from "@/components/QueryProvider";
 import Script from "next/script";
 import { Toaster } from "react-hot-toast";
+import { WidgetLoader } from "@/components/WidgetLoader";
 
 export default function RootLayout({
   children,
@@ -87,17 +88,7 @@ export default function RootLayout({
           `}
         </Script>
 
-        <Script
-          src={
-            process.env.NEXT_PUBLIC_WIDGET_SCRIPT_URL ||
-            "https://api.labtoai.com/widget.js"
-          }
-          data-api-key={
-            process.env.NEXT_PUBLIC_WIDGET_API_KEY ||
-            "aiw_live_02626d43ec0add07fb12343815623e278b99925eb64af8a9"
-          }
-          strategy="lazyOnload"
-        />
+        <WidgetLoader />
       </body>
     </html>
   );
