@@ -2,7 +2,6 @@
 
 import { FEATURES_DATA, FeatureItem } from "@/data/features";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function FeatureVisualPreview({ slug }: { slug: string }) {
@@ -12,7 +11,7 @@ function FeatureVisualPreview({ slug }: { slug: string }) {
         {/* User Prompt */}
         <div className="flex justify-end">
           <div className="bg-[#201515] text-white px-3.5 py-2 rounded-lg rounded-tr-xs max-w-[85%] text-[11px]">
-            "Looking for breathable running shoes under $120"
+            &quot;Looking for breathable running shoes under $120&quot;
           </div>
         </div>
 
@@ -51,7 +50,7 @@ function FeatureVisualPreview({ slug }: { slug: string }) {
         {/* User Request */}
         <div className="flex justify-end">
           <div className="bg-[#201515] text-white px-3.5 py-2 rounded-lg rounded-tr-xs max-w-[85%] text-[11px]">
-            "Add Apex Runner Pro (Size 10) to my cart"
+            &quot;Add Apex Runner Pro (Size 10) to my cart&quot;
           </div>
         </div>
 
@@ -96,10 +95,10 @@ function FeatureVisualPreview({ slug }: { slug: string }) {
         {/* Q&A Grounded Response */}
         <div className="bg-white border border-border-light p-4 rounded-md space-y-2">
           <p className="text-[11px] font-semibold text-[#201515]">
-            Shopper: "What is your return policy?"
+            Shopper: &quot;What is your return policy?&quot;
           </p>
           <p className="text-[11px] text-[#62646A] bg-surface-light p-3 rounded-md border border-border-light leading-relaxed">
-            AI: "We accept returns within 30 days of delivery. Prepaid return labels are provided for all domestic orders."
+            AI: &quot;We accept returns within 30 days of delivery. Prepaid return labels are provided for all domestic orders.&quot;
           </p>
         </div>
       </div>
@@ -130,7 +129,7 @@ function FeatureVisualPreview({ slug }: { slug: string }) {
         <div className="p-3 bg-surface-light rounded-md border border-border-light space-y-1">
           <span className="text-text-muted block text-[10px]">Greeting Message</span>
           <p className="text-[11px] font-medium text-[#201515]">
-            "Hi there! Looking for recommendations today?"
+            &quot;Hi there! Looking for recommendations today?&quot;
           </p>
         </div>
       </div>
@@ -141,10 +140,12 @@ function FeatureVisualPreview({ slug }: { slug: string }) {
 export default function FeaturesSection() {
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [progressKey, setProgressKey] = useState<number>(0);
+  const [resetTick, setResetTick] = useState<number>(0);
 
   const handleTabClick = (idx: number) => {
     setCurrentIndex(idx);
     setProgressKey((prev) => prev + 1);
+    setResetTick((prev) => prev + 1);
   };
 
   // Auto-advance timer (6 seconds per feature)
@@ -154,7 +155,7 @@ export default function FeaturesSection() {
       setProgressKey((prev) => prev + 1);
     }, 6000);
     return () => clearInterval(timer);
-  }, [currentIndex, progressKey]);
+  }, [resetTick]);
 
   const activeFeature: FeatureItem =
     FEATURES_DATA[currentIndex] || FEATURES_DATA[0];
