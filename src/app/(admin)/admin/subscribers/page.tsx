@@ -23,6 +23,32 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+interface SubscriberItem {
+  id: string;
+  email: string;
+  source?: string;
+  status: string;
+  createdAt: string;
+}
+
+interface AdminSubscribersResponse {
+  subscribers?: SubscriberItem[];
+  pagination?: {
+    page: number;
+    limit: number;
+    totalCount: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+  stats?: {
+    totalSubscribers: number;
+    activeSubscribers: number;
+    unsubscribedCount: number;
+    todayCount: number;
+  };
+}
+
 export default function AdminSubscribersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -39,7 +65,7 @@ export default function AdminSubscribersPage() {
         `/api/admin/subscribers?page=${page}&limit=20&search=${encodeURIComponent(
           search
         )}&status=${statusFilter}&source=${sourceFilter}`
-      ) as Promise<any>,
+      ) as Promise<AdminSubscribersResponse>,
   });
 
   const subscribers = data?.subscribers || [];
@@ -94,7 +120,7 @@ export default function AdminSubscribersPage() {
     },
   });
 
-  const handleDelete = (subscriber: any) => {
+  const handleDelete = (subscriber: SubscriberItem) => {
     swal
       .fire({
         title: "Delete Subscriber?",
@@ -105,7 +131,7 @@ export default function AdminSubscribersPage() {
         cancelButtonText: "Cancel",
         confirmButtonColor: "#E11D48",
       })
-      .then((res: any) => {
+      .then((res: { isConfirmed?: boolean }) => {
         if (res.isConfirmed) {
           deleteMutation.mutate(subscriber.id);
         }
@@ -126,7 +152,7 @@ export default function AdminSubscribersPage() {
     }
 
     const headers = ["ID", "Email", "Source", "Status", "Joined At"];
-    const rows = subscribers.map((s: any) => [
+    const rows = subscribers.map((s: SubscriberItem) => [
       s.id,
       `"${s.email}"`,
       `"${s.source || "website"}"`,
@@ -136,7 +162,7 @@ export default function AdminSubscribersPage() {
 
     const csvContent =
       "data:text/csv;charset=utf-8," +
-      [headers.join(","), ...rows.map((r: any) => r.join(","))].join("\n");
+      [headers.join(","), ...rows.map((r: string[]) => r.join(","))].join("\n");
 
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
@@ -346,7 +372,7 @@ export default function AdminSubscribersPage() {
                   </td>
                 </tr>
               ) : (
-                subscribers.map((subscriber: any) => (
+                subscribers.map((subscriber: SubscriberItem) => (
                   <tr key={subscriber.id} className="hover:bg-[#F8FAFC]/70 transition-colors">
                     {/* Email */}
                     <td className="px-5 py-3.5 font-medium text-[#222325]">
