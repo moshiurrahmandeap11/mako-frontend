@@ -4,7 +4,7 @@ import Button from "@/components/Button";
 import { TableRowSkeleton } from "@/components/Skeleton";
 import { fetchApi } from "@/lib/api-client";
 import swal from "@/lib/swal";
-import { Bot, Check, Copy, Globe, Key, Plus, ShieldAlert } from "lucide-react";
+import { Bot, Check, Copy, Globe, Key, Plus, ShieldAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -46,6 +46,7 @@ export default function ApiKeysPage() {
   const [name, setName] = useState("");
   const [template, setTemplate] = useState("Customer Support");
   const [prompt, setPrompt] = useState(TEMPLATE_PROMPTS["Customer Support"]);
+  const [allowedDomainsInput, setAllowedDomainsInput] = useState("");
 
   // Response UI State
   const [newKeyData, setNewKeyData] = useState<NewKeyData | null>(null);
@@ -89,18 +90,24 @@ export default function ApiKeysPage() {
     setGenerating(true);
     setNewKeyData(null);
     try {
+      const parsedDomains = allowedDomainsInput
+        .split(",")
+        .map((d) => d.trim())
+        .filter(Boolean);
+
       const data = await fetchApi<{ apiKey?: NewKeyData }>("/api/keys", {
         method: "POST",
         body: JSON.stringify({
           name: name || "My Support Bot",
           template,
           systemPrompt: prompt,
-          allowedDomains: [],
+          allowedDomains: parsedDomains,
         }),
       });
       setNewKeyData(data.apiKey ?? null);
       setShowConfig(false);
       setName("");
+      setAllowedDomainsInput("");
       loadKeys();
     } catch (err: unknown) {
       swal.fire({
@@ -205,7 +212,11 @@ export default function ApiKeysPage() {
           className="!font-normal text-xs sm:text-sm"
         >
           <span className="flex items-center gap-2">
-            <Plus className="w-4 h-4" strokeWidth={1.5} />
+            {showConfig ? (
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+            )}
             <span>{showConfig ? "Cancel" : "Create New API Key"}</span>
           </span>
         </Button>
@@ -267,23 +278,24 @@ export default function ApiKeysPage() {
               />
             </div>
 
-            <div className="p-3 rounded-md bg-[#F7F7F7] border border-[#E4E5E7] flex items-center justify-between text-xs font-normal">
-              <div className="flex items-center gap-2 text-[#404145]">
-                <Globe
-                  className="w-4 h-4 text-[#74767E] shrink-0"
-                  strokeWidth={1.5}
-                />
-                <span>
-                  Allowed host domains are managed globally under{" "}
-                  <strong>Widget Settings</strong>.
-                </span>
-              </div>
-              <Link
-                href="/widget-settings"
-                className="text-[#1DBF73] hover:underline font-normal ml-2"
-              >
-                Manage →
-              </Link>
+            <div>
+              <label className="block text-xs font-normal text-[#404145] mb-1.5">
+                Allowed Domains (Optional, comma-separated)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. mystore.com, shop.mystore.com"
+                value={allowedDomainsInput}
+                onChange={(e) => setAllowedDomainsInput(e.target.value)}
+                className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+              />
+              <p className="text-[11px] text-[#74767E] mt-1">
+                Leave blank to inherit your global{" "}
+                <Link href="/widget-settings" className="text-[#1DBF73] hover:underline">
+                  Widget Settings
+                </Link>{" "}
+                domains.
+              </p>
             </div>
 
             <div className="flex justify-end pt-2 border-t border-[#E4E5E7]">
@@ -340,25 +352,26 @@ export default function ApiKeysPage() {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-[#E4E5E7] bg-[#F7F7F7] text-xs font-normal text-[#74767E]">
-                <th className="py-3.5 px-4 font-normal">Name / Key Prefix</th>
-                <th className="py-3.5 px-4 font-normal">Template</th>
-                <th className="py-3.5 px-4 font-normal">Status</th>
-                <th className="py-3.5 px-4 font-normal">Created Date</th>
-                <th className="py-3.5 px-4 font-normal">Last Used</th>
-                <th className="py-3.5 px-4 font-normal text-right">Actions</th>
+                <th className="py-3 px-3 font-normal">Name / Key Prefix</th>
+                <th className="py-3 px-3 font-normal">Template</th>
+                <th className="py-3 px-3 font-normal">Allowed Domains</th>
+                <th className="py-3 px-3 font-normal">Status</th>
+                <th className="py-3 px-3 font-normal hidden xl:table-cell">Created</th>
+                <th className="py-3 px-3 font-normal hidden lg:table-cell">Last Used</th>
+                <th className="py-3 px-3 font-normal text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7] text-xs text-[#404145]">
               {loading ? (
                 <>
-                  <TableRowSkeleton columns={6} />
-                  <TableRowSkeleton columns={6} />
-                  <TableRowSkeleton columns={6} />
+                  <TableRowSkeleton columns={7} />
+                  <TableRowSkeleton columns={7} />
+                  <TableRowSkeleton columns={7} />
                 </>
               ) : keys.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={6}
+                    colSpan={7}
                     className="text-center py-12 text-[#74767E] text-xs font-normal"
                   >
                     <Key
@@ -372,7 +385,7 @@ export default function ApiKeysPage() {
               ) : (
                 keys.map((k) => (
                   <tr key={k.id} className="hover:bg-[#F7F7F7] transition">
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3">
                       <p className="font-normal text-[#222325] text-xs">
                         {k.name || "Chatbot API Key"}
                       </p>
@@ -380,12 +393,29 @@ export default function ApiKeysPage() {
                         {k.keyPrefix}****************
                       </p>
                     </td>
-                    <td className="py-3.5 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded-md text-xs font-normal bg-[#F0F2F5] text-[#62646A] border border-[#E4E5E7]">
+                    <td className="py-3 px-3">
+                      <span className="inline-block px-2 py-0.5 rounded-md text-xs font-normal bg-[#F0F2F5] text-[#62646A] border border-[#E4E5E7] whitespace-nowrap">
                         {k.template || "Customer Support"}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3 max-w-[180px]">
+                      {k.allowedDomains && k.allowedDomains.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {k.allowedDomains.map((d) => (
+                            <span
+                              key={d}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#F0F2F5] text-[#404145] border border-[#E4E5E7]"
+                            >
+                              <Globe className="w-2.5 h-2.5 text-[#1DBF73] shrink-0" />
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#74767E]">Global</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-3 whitespace-nowrap">
                       <span
                         className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-normal border ${k.isActive ? "bg-[#F0F2F5] text-[#62646A] border-[#E4E5E7]" : "bg-slate-100 text-[#74767E] border-slate-200"}`}
                       >
@@ -395,15 +425,15 @@ export default function ApiKeysPage() {
                         {k.isActive ? "Active" : "Revoked"}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#74767E]">
+                    <td className="py-3 px-3 text-xs text-[#74767E] hidden xl:table-cell whitespace-nowrap">
                       {new Date(k.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="py-3.5 px-4 text-xs text-[#74767E]">
+                    <td className="py-3 px-3 text-xs text-[#74767E] hidden lg:table-cell whitespace-nowrap">
                       {k.lastUsedAt
                         ? new Date(k.lastUsedAt).toLocaleString()
                         : "Never"}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-3 text-right whitespace-nowrap">
                       <div className="flex justify-end gap-2">
                         {k.isActive && (
                           <button
