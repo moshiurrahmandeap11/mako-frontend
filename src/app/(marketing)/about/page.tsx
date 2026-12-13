@@ -40,7 +40,9 @@ export default function AboutPage() {
       {/* Schema.org Structured Data (SSR) for Search Engines */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(aboutSchema).replace(/</g, "\\u003c"),
+        }}
       />
 
       <div className="flex-1 bg-white text-[#201515] flex flex-col overflow-hidden">
