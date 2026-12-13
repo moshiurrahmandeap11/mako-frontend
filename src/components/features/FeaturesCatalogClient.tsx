@@ -2,15 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  Search,
-  ShoppingCart,
-  Sliders,
-  FileText,
-  Camera,
-  ArrowRight,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Button from "@/components/Button";
 import { FeatureItem } from "@/data/features";
 
@@ -19,23 +11,6 @@ export default function FeaturesCatalogClient({
 }: {
   features: FeatureItem[];
 }) {
-  const getIcon = (slug: string) => {
-    switch (slug) {
-      case "rag-search":
-        return <Search className="w-6 h-6" />;
-      case "cart-bridge":
-        return <ShoppingCart className="w-6 h-6" />;
-      case "knowledge-base":
-        return <FileText className="w-6 h-6" />;
-      case "ar-tryon":
-        return <Camera className="w-6 h-6" />;
-      case "widget-customizer":
-        return <Sliders className="w-6 h-6" />;
-      default:
-        return <Sparkles className="w-6 h-6" />;
-    }
-  };
-
   return (
     <div className="relative min-h-screen bg-white text-text-main flex flex-col overflow-hidden">
       <main className="relative z-10 flex-1 px-6 lg:px-0 lg:max-w-9/12 mx-auto w-full py-6 flex flex-col justify-center space-y-12">
@@ -66,7 +41,7 @@ export default function FeaturesCatalogClient({
               transition={{ duration: 0.5, delay: idx * 0.1 }}
             >
               <Link
-                href={`/features/${feat.slug}`}
+                href="/#features"
                 className="group h-full p-8 bg-white border border-border-light rounded-md hover:border-[#1DBF73] transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
               >
                 <div className="space-y-4">
