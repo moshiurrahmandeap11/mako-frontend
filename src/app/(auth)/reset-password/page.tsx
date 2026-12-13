@@ -89,8 +89,8 @@ function ResetPasswordForm() {
       setTimeout(() => {
         router.push('/login');
       }, 1800);
-    } catch (err: any) {
-      setError(err.message || 'Invalid or expired OTP code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid or expired OTP code');
     } finally {
       setLoading(false);
     }
