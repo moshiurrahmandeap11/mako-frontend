@@ -5,14 +5,38 @@ import { MessageSquare, Calendar, User, Bot, ShoppingBag, Download } from 'lucid
 import { fetchApi } from '@/lib/api-client';
 import { SessionListSkeleton } from '@/components/Skeleton';
 
+interface RecommendedProduct {
+  id: string;
+  title: string;
+  price: number;
+  currency: string;
+}
+
+interface ConversationMessage {
+  id: string;
+  role: string;
+  content: string;
+  createdAt: string;
+  toolCalls?: {
+    recommendedProducts?: RecommendedProduct[];
+  } | null;
+}
+
+interface ConversationItem {
+  id: string;
+  sessionId: string;
+  createdAt: string;
+  messages?: ConversationMessage[];
+}
+
 export default function ConversationsPage() {
-  const [conversations, setConversations] = useState<any[]>([]);
+  const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedConversation, setSelectedConversation] = useState<any>(null);
+  const [selectedConversation, setSelectedConversation] = useState<ConversationItem | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   useEffect(() => {
-    fetchApi('/api/analytics/conversations')
+    fetchApi<{ conversations?: ConversationItem[] }>('/api/analytics/conversations')
       .then((data) => {
         const list = data.conversations || [];
         setConversations(list);
@@ -144,7 +168,7 @@ export default function ConversationsPage() {
 
               {/* Transcript Messages List */}
               <div className="flex-1 p-5 overflow-y-auto space-y-4 bg-[#F7F7F7]">
-                {selectedConversation.messages?.map((msg: any) => {
+                {selectedConversation.messages?.map((msg: ConversationMessage) => {
                   const isUser = msg.role === 'user';
 
                   return (
@@ -174,7 +198,7 @@ export default function ConversationsPage() {
 
                             {msg.toolCalls.recommendedProducts && (
                               <div className="grid grid-cols-2 gap-2">
-                                {msg.toolCalls.recommendedProducts.map((p: any) => (
+                                {msg.toolCalls.recommendedProducts.map((p: RecommendedProduct) => (
                                   <div key={p.id} className="p-2 rounded-md bg-[#F7F7F7] border border-[#E4E5E7] text-[11px]">
                                     <p className="font-normal text-[#222325] truncate">{p.title}</p>
                                     <p className="text-[#222325] font-medium">${p.price} {p.currency}</p>
