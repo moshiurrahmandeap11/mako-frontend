@@ -12,7 +12,8 @@ export default function CookieConsent() {
     // Check if user has already accepted or rejected cookie consent
     const consent = localStorage.getItem("labto_cookie_consent");
     if (!consent && !cookieYesId) {
-      setShowBanner(true);
+      const timer = setTimeout(() => setShowBanner(true), 0);
+      return () => clearTimeout(timer);
     }
   }, [cookieYesId]);
 
