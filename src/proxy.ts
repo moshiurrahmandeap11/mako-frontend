@@ -35,5 +35,7 @@ export const config = {
     "/api-keys/:path*",
     "/conversations/:path*",
     "/billing/:path*",
+    "/knowledge-base/:path*",
+    "/profile/:path*",
   ],
 };
