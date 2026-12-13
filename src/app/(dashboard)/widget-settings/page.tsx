@@ -16,11 +16,26 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
+interface WidgetConfigState {
+  primaryColor: string;
+  headerBgColor: string;
+  headerTextColor: string;
+  launcherBgColor: string;
+  launcherIconColor: string;
+  greetingMessage: string;
+  botName: string;
+  position: "bottom-right" | "bottom-left";
+  addToCartEnabled: boolean;
+  suggestionChips: string[];
+  botAvatarUrl: string | null;
+}
+
 export default function WidgetSettingsPage() {
-  const [config, setConfig] = useState<any>({
+  const [config, setConfig] = useState<WidgetConfigState>({
     primaryColor: "#1DBF73",
     headerBgColor: "#FFFFFF",
     headerTextColor: "#222325",
@@ -44,10 +59,6 @@ export default function WidgetSettingsPage() {
   >([]);
   const [domainInput, setDomainInput] = useState("");
   const [chipInput, setChipInput] = useState("");
-  const [apiKeys, setApiKeys] = useState<
-    { id: string; name: string; keyPrefix: string; isActive: boolean }[]
-  >([]);
-  const [selectedKeyPrefix, setSelectedKeyPrefix] = useState("");
 
   const [savingConfig, setSavingConfig] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -124,42 +135,38 @@ export default function WidgetSettingsPage() {
 
   useEffect(() => {
     // 1. Fetch Widget Config
-    fetchApi("/api/widget-config")
+    fetchApi<{ config?: Partial<WidgetConfigState> }>("/api/widget-config")
       .then((data) => {
         if (data.config) {
-          setConfig({
+          setConfig((prev) => ({
+            ...prev,
             ...data.config,
-            suggestionChips: data.config.suggestionChips || [
+            suggestionChips: data.config?.suggestionChips || [
               "Show me your portfolio projects",
               "What services do you provide?",
               "How can I contact you?",
             ],
-          });
+          }));
         }
       })
       .catch(console.error);
 
     // 2. Fetch Merchant Profile for domains & scrape statuses
-    fetchApi("/api/merchant/me")
+    fetchApi<{
+      merchant?: {
+        allowedDomains?: string[];
+        domainStatuses?: { domain: string; status: string; chunkCount: number }[];
+      };
+    }>("/api/merchant/me")
       .then((data) => {
         setDomains(data.merchant?.allowedDomains || []);
         setDomainStatuses(data.merchant?.domainStatuses || []);
       })
       .catch(console.error);
 
-    // 3. Fetch API Keys
-    fetchApi("/api/keys")
-      .then((data) => {
-        const activeKeys = (data.keys || []).filter((k: any) => k.isActive);
-        setApiKeys(activeKeys);
-        if (activeKeys.length > 0) {
-          setSelectedKeyPrefix(activeKeys[0].keyPrefix);
-        }
-      })
-      .catch(console.error);
   }, []);
 
-  const handleSaveConfig = async (e: any) => {
+  const handleSaveConfig = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingConfig(true);
     try {
@@ -168,8 +175,8 @@ export default function WidgetSettingsPage() {
         body: JSON.stringify(config),
       });
       toast.success("Widget configuration saved successfully!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to save config");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to save config");
     } finally {
       setSavingConfig(false);
     }
@@ -189,14 +196,14 @@ export default function WidgetSettingsPage() {
     reader.onload = async () => {
       try {
         const base64Data = reader.result as string;
-        const res = await fetchApi("/api/widget-config/upload-avatar", {
+        const res = await fetchApi<{ avatarUrl: string }>("/api/widget-config/upload-avatar", {
           method: "POST",
           body: JSON.stringify({ image: base64Data }),
         });
-        setConfig((prev: any) => ({ ...prev, botAvatarUrl: res.avatarUrl }));
+        setConfig((prev) => ({ ...prev, botAvatarUrl: res.avatarUrl }));
         toast.success("Bot icon uploaded to Cloudinary successfully!");
-      } catch (err: any) {
-        toast.error(err.message || "Failed to upload image");
+      } catch (err: unknown) {
+        toast.error(err instanceof Error ? err.message : "Failed to upload image");
       } finally {
         setUploadingAvatar(false);
       }
@@ -205,7 +212,7 @@ export default function WidgetSettingsPage() {
   };
 
   const handleRemoveAvatar = () => {
-    setConfig((prev: any) => ({ ...prev, botAvatarUrl: null }));
+    setConfig((prev) => ({ ...prev, botAvatarUrl: null }));
     toast.success("Reset to default mascot icon. Click Save to apply.");
   };
 
@@ -232,8 +239,8 @@ export default function WidgetSettingsPage() {
       setDomains(newDomains);
       setDomainInput("");
       toast.success(`Domain ${val} whitelisted and scraping triggered!`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update domains");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to update domains");
     } finally {
       setSavingDomains(false);
     }
@@ -249,8 +256,8 @@ export default function WidgetSettingsPage() {
         body: JSON.stringify({ allowedDomains: newDomains }),
       });
       setDomains(newDomains);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to update domains");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to update domains");
     } finally {
       setSavingDomains(false);
     }
@@ -264,8 +271,8 @@ export default function WidgetSettingsPage() {
         body: JSON.stringify({ domain }),
       });
       toast.success(`Background re-scraping initiated for ${domain}!`);
-    } catch (err: any) {
-      toast.error(err.message || "Failed to re-scrape domain");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to re-scrape domain");
     } finally {
       setRescrapingDomain(null);
     }
@@ -308,8 +315,8 @@ export default function WidgetSettingsPage() {
         body: JSON.stringify(updatedConfig),
       });
       toast.success(`Applied & saved ${palette.name} theme live!`);
-    } catch (err: any) {
-      toast.error(err.message || `Applied ${palette.name} theme locally.`);
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : `Applied ${palette.name} theme locally.`);
     }
   };
 
@@ -370,7 +377,7 @@ export default function WidgetSettingsPage() {
       }
 
       // 2. Generate API Key
-      const data = await fetchApi("/api/keys", {
+      const data = await fetchApi<{ apiKey?: { fullKey?: string } }>("/api/keys", {
         method: "POST",
         body: JSON.stringify({
           name: newKeyName || "My Web Widget",
@@ -395,17 +402,9 @@ export default function WidgetSettingsPage() {
         });
       }
 
-      // 4. Reload API keys
-      const keysData = await fetchApi("/api/keys");
-      const activeKeys = (keysData.keys || []).filter((k: any) => k.isActive);
-      setApiKeys(activeKeys);
-      if (activeKeys.length > 0) {
-        setSelectedKeyPrefix(activeKeys[0].keyPrefix);
-      }
-
       toast.success("API Key generated & snippet auto-populated!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to generate API Key.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to generate API Key.");
     } finally {
       setIsCreatingKey(false);
     }
@@ -413,7 +412,7 @@ export default function WidgetSettingsPage() {
 
   const handleResetDefaults = async () => {
     try {
-      const data = await fetchApi("/api/widget-config/reset", {
+      const data = await fetchApi<{ config?: WidgetConfigState }>("/api/widget-config/reset", {
         method: "POST",
       });
       if (data.config) {
@@ -434,11 +433,12 @@ export default function WidgetSettingsPage() {
             "What services do you provide?",
             "How can I contact you?",
           ],
+          botAvatarUrl: null,
         });
       }
       toast.success("Widget configuration reset to default settings!");
-    } catch (err: any) {
-      toast.error(err.message || "Failed to reset settings");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to reset settings");
     }
   };
 
@@ -640,9 +640,12 @@ export default function WidgetSettingsPage() {
                 {/* Avatar Preview */}
                 <div className="relative w-12 h-12 rounded-xl bg-white border border-[#E2E8F0] shadow-xs flex items-center justify-center overflow-hidden flex-shrink-0">
                   {config.botAvatarUrl ? (
-                    <img
+                    <Image
                       src={config.botAvatarUrl}
                       alt="Bot Avatar"
+                      width={48}
+                      height={48}
+                      unoptimized
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -785,7 +788,7 @@ export default function WidgetSettingsPage() {
                 <select
                   value={config.position || "bottom-right"}
                   onChange={(e) =>
-                    setConfig({ ...config, position: e.target.value as any })
+                    setConfig({ ...config, position: e.target.value as "bottom-right" | "bottom-left" })
                   }
                   className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
                 >
@@ -1095,9 +1098,12 @@ export default function WidgetSettingsPage() {
                 >
                   <div className="flex items-center gap-2">
                     {config.botAvatarUrl ? (
-                      <img
+                      <Image
                         src={config.botAvatarUrl}
                         alt="Bot Avatar"
+                        width={20}
+                        height={20}
+                        unoptimized
                         className="w-5 h-5 rounded-md object-cover flex-shrink-0"
                       />
                     ) : (
