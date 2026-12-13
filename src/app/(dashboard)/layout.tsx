@@ -197,7 +197,7 @@ export default function DashboardLayout({
         />
 
         {/* Page Content Container - Full Width Scrollable Area */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 lg:p-4.5 w-full max-w-full mx-auto">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 lg:p-4.5 pb-24 w-full max-w-full mx-auto">
           {children}
         </div>
       </main>
