@@ -9,23 +9,54 @@ import { api } from "@/lib/axios";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import toast from "react-hot-toast";
+
+interface MerchantSessionData {
+  merchant?: {
+    id?: string;
+    name?: string;
+    email?: string;
+    image?: string;
+    planTier?: string | null;
+    isAdmin?: boolean | null;
+    role?: string;
+  };
+}
 
 function CheckoutVerifier() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const sessionId = searchParams.get("session_id");
+  const tier = searchParams.get("tier");
+  const billingType = searchParams.get("billingType");
 
   useEffect(() => {
     if (sessionId) {
-      fetchApi(`/api/billing/verify?session_id=${sessionId}`)
+      const params = new URLSearchParams({ session_id: sessionId });
+      if (tier) params.set("tier", tier);
+      if (billingType) params.set("billingType", billingType);
+
+      fetchApi<{ success?: boolean }>(`/api/billing/verify?${params.toString()}`)
         .then((data) => {
           if (data.success) {
             queryClient.invalidateQueries({ queryKey: ["merchantProfile"] });
+            queryClient.invalidateQueries({ queryKey: ["analyticsSummary"] });
           }
+          if (tier) {
+            if (billingType === "onetime") {
+              const credits = tier === "PRO" ? "30,000" : "10,000";
+              toast.success(
+                `Successfully added +${credits} AI Smart Credits!`,
+              );
+            } else {
+              toast.success(`Successfully upgraded to ${tier} Plan!`);
+            }
+          }
+          window.history.replaceState({}, "", window.location.pathname);
         })
         .catch(console.error);
     }
-  }, [sessionId, queryClient]);
+  }, [sessionId, tier, billingType, queryClient]);
 
   return null;
 }
@@ -38,6 +69,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [prevPathname, setPrevPathname] = useState(pathname);
   const { data: session } = authClient.useSession();
 
   const {
@@ -46,7 +78,8 @@ export default function DashboardLayout({
     isError,
   } = useQuery({
     queryKey: ["merchantProfile"],
-    queryFn: () => api.get("/api/merchant/me") as Promise<any>,
+    queryFn: () =>
+      api.get("/api/merchant/me") as Promise<MerchantSessionData>,
     retry: false,
   });
 
@@ -61,12 +94,18 @@ export default function DashboardLayout({
   );
 
   // Automatically close mobile nav on route change
-  useEffect(() => {
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
     setIsMobileNavOpen(false);
-  }, [pathname]);
+  }
+
+  useEffect(() => {
+    if (isError) {
+      router.push("/login");
+    }
+  }, [isError, router]);
 
   if (isError) {
-    router.push("/login");
     return null;
   }
 
@@ -124,7 +163,7 @@ export default function DashboardLayout({
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex w-64 border-r border-[#E4E5E7] bg-white flex-col justify-between shrink-0 h-screen sticky top-0">
-        <Sidebar merchant={merchant} isAdmin={isAdmin} />
+        <Sidebar merchant={merchant ?? null} isAdmin={isAdmin} />
       </aside>
 
       {/* Mobile Drawer Backdrop */}
@@ -142,7 +181,7 @@ export default function DashboardLayout({
         }`}
       >
         <Sidebar
-          merchant={merchant}
+          merchant={merchant ?? null}
           isAdmin={isAdmin}
           onCloseMobileNav={() => setIsMobileNavOpen(false)}
         />
