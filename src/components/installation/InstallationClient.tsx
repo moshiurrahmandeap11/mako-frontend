@@ -16,9 +16,6 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 
 export default function InstallationClient() {
-  // YouTube Video ID (easily configurable/replaceable)
-  // Default placeholder video ID for installation guide
-  const [youtubeVideoId, setYoutubeVideoId] = useState("dQw4w9WgXcQ"); // Demo ID: user can replace anytime
   const [copiedIndex, setCopiedIndex] = useState<string | null>(null);
   const [activePlatform, setActivePlatform] = useState<
     "html" | "shopify" | "wordpress" | "nextjs" | "webflow"
