@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import {
   Package,
@@ -40,15 +40,11 @@ interface AnalyticsSummary {
 }
 
 export default function OverviewPage() {
-  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchApi<{ summary?: AnalyticsSummary }>('/api/analytics/summary')
-      .then((data) => setSummary(data.summary ?? null))
-      .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['analyticsSummary'],
+    queryFn: () => fetchApi<{ summary?: AnalyticsSummary }>('/api/analytics/summary'),
+  });
+  const summary = data?.summary ?? null;
 
   const stats = [
     {
