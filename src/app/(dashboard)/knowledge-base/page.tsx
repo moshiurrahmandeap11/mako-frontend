@@ -1162,7 +1162,7 @@ export default function KnowledgeBasePage() {
               >
                 <input
                   type="file"
-                  accept=".pdf,.txt,.md"
+                  accept=".pdf,.docx,.txt,.md"
                   onChange={(e) => setDocFile(e.target.files?.[0] || null)}
                   className="hidden"
                   id="docFileInput"
@@ -1185,7 +1185,7 @@ export default function KnowledgeBasePage() {
                         : "Click or Drag & Drop PDF / Document here"}
                   </p>
                   <p className="text-[11px] text-[#74767E]">
-                    Supports .pdf, .txt, .md files up to 7MB
+                    Supports .pdf, .docx, .txt, .md files up to 7MB
                   </p>
                 </label>
               </div>
