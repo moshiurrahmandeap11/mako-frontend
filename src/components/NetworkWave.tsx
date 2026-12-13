@@ -100,16 +100,16 @@ export default function NetworkWave() {
 
       // Connect close particles with lines
       const linePosArray = lineMesh.geometry.attributes.position.array as Float32Array;
-      const maxDistance = 50;
+      const maxDistanceSq = 50 * 50;
 
       for (let i = 0; i < particleCount; i++) {
         for (let j = i + 1; j < particleCount; j++) {
           const dx = positions[i * 3] - positions[j * 3];
           const dy = positions[i * 3 + 1] - positions[j * 3 + 1];
           const dz = positions[i * 3 + 2] - positions[j * 3 + 2];
-          const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const distSq = dx * dx + dy * dy + dz * dz;
 
-          if (dist < maxDistance) {
+          if (distSq < maxDistanceSq) {
             linePosArray[lineIndex * 6] = positions[i * 3];
             linePosArray[lineIndex * 6 + 1] = positions[i * 3 + 1];
             linePosArray[lineIndex * 6 + 2] = positions[i * 3 + 2];
@@ -151,6 +151,10 @@ export default function NetworkWave() {
       if (currentMount && renderer.domElement) {
         currentMount.removeChild(renderer.domElement);
       }
+      particles.dispose();
+      particleMaterial.dispose();
+      lineGeometry.dispose();
+      lineMaterial.dispose();
       renderer.dispose();
     };
   }, []);
