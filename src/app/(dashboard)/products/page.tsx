@@ -7,6 +7,7 @@ import swal from "@/lib/swal";
 import {
   Check,
   Download,
+  Edit3,
   FileSpreadsheet,
   Globe,
   Package,
@@ -67,6 +68,21 @@ export default function ProductsPage() {
   });
   const [submitting, setSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
+
+  // Edit Product Modal State
+  const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
+  const [editFormData, setEditFormData] = useState({
+    title: "",
+    description: "",
+    price: "",
+    currency: "USD",
+    imageUrl: "",
+    productUrl: "",
+    category: "",
+    inStock: true,
+  });
+  const [editSubmitting, setEditSubmitting] = useState(false);
+  const [editError, setEditError] = useState("");
 
   // Excel Bulk Import Modal State
   const [showImportModal, setShowImportModal] = useState(false);
@@ -159,6 +175,45 @@ export default function ProductsPage() {
       setModalError(err instanceof Error ? err.message : "Failed to create product");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (product: ProductItem) => {
+    setEditingProduct(product);
+    setEditError("");
+    setEditFormData({
+      title: product.title || "",
+      description: product.description || "",
+      price: String(product.price ?? 0),
+      currency: product.currency || "USD",
+      imageUrl: product.imageUrl || "",
+      productUrl: product.productUrl || "",
+      category: product.category || "",
+      inStock: product.inStock,
+    });
+  };
+
+  const handleUpdateProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+    setEditError("");
+    setEditSubmitting(true);
+
+    try {
+      const parsedPrice = parseFloat(String(editFormData.price).replace(/[^0-9.-]/g, ""));
+      await fetchApi(`/api/products/${editingProduct.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          ...editFormData,
+          price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
+        }),
+      });
+      setEditingProduct(null);
+      loadProducts();
+    } catch (err: unknown) {
+      setEditError(err instanceof Error ? err.message : "Failed to update product");
+    } finally {
+      setEditSubmitting(false);
     }
   };
 
@@ -351,29 +406,34 @@ export default function ProductsPage() {
         );
       }
 
-      const productsToImport = rows.map((r) => ({
-        externalId: String(
-          r.externalId ||
-            r.SKU ||
-            r.id ||
-            `EXT_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
-        ).trim(),
-        title: String(
-          r.title || r.name || r.Title || "Untitled Product",
-        ).trim(),
-        description: String(r.description || r.Description || "").trim(),
-        price: parseFloat(String(r.price ?? r.Price ?? 0)),
-        currency: String(r.currency || r.Currency || "USD")
-          .toUpperCase()
-          .trim(),
-        imageUrl: String(r.imageUrl || r.image_url || r.image || "").trim(),
-        productUrl: String(
-          r.productUrl || r.product_url || r.url || "https://mystore.com",
-        ).trim(),
-        category: String(r.category || r.Category || "General").trim(),
-        inStock:
-          String(r.inStock || r.in_stock || "TRUE").toUpperCase() !== "FALSE",
-      }));
+      const productsToImport = rows.map((r) => {
+        const parsedPrice = parseFloat(
+          String(r.price ?? r.Price ?? "0").replace(/[^0-9.-]/g, ""),
+        );
+        return {
+          externalId: String(
+            r.externalId ||
+              r.SKU ||
+              r.id ||
+              `EXT_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
+          ).trim(),
+          title: String(
+            r.title || r.name || r.Title || "Untitled Product",
+          ).trim(),
+          description: String(r.description || r.Description || "").trim(),
+          price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
+          currency: String(r.currency || r.Currency || "USD")
+            .toUpperCase()
+            .trim(),
+          imageUrl: String(r.imageUrl || r.image_url || r.image || "").trim(),
+          productUrl: String(
+            r.productUrl || r.product_url || r.url || "https://mystore.com",
+          ).trim(),
+          category: String(r.category || r.Category || "General").trim(),
+          inStock:
+            String(r.inStock || r.in_stock || "TRUE").toUpperCase() !== "FALSE",
+        };
+      });
 
       const res = await fetchApi<ImportResult>("/api/products/import", {
         method: "POST",
@@ -643,14 +703,25 @@ export default function ProductsPage() {
                       <td className="py-3.5 px-4 font-mono text-xs text-[#74767E]">
                         {p.externalId}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <button
-                          onClick={() => handleDeleteProduct(p.id)}
-                          className="p-1.5 text-[#74767E] hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
-                          title="Delete Product"
-                        >
-                          <Trash2 className="w-4 h-4" strokeWidth={1.5} />
-                        </button>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => openEditModal(p)}
+                            className="p-1.5 text-[#74767E] hover:text-[#1DBF73] hover:bg-[#E8F8F0] rounded-md transition cursor-pointer"
+                            title="Edit Product"
+                            aria-label={`Edit product ${p.title}`}
+                          >
+                            <Edit3 className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteProduct(p.id)}
+                            className="p-1.5 text-[#74767E] hover:text-rose-600 hover:bg-rose-50 rounded-md transition cursor-pointer"
+                            title="Delete Product"
+                            aria-label={`Delete product ${p.title}`}
+                          >
+                            <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -815,6 +886,18 @@ export default function ProductsPage() {
                 />
               </div>
 
+              <label className="flex items-center gap-2 text-xs text-[#222325] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={formData.inStock}
+                  onChange={(e) =>
+                    setFormData({ ...formData, inStock: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-[#E4E5E7] text-[#1DBF73] focus:ring-[#1DBF73] accent-[#1DBF73]"
+                />
+                <span>In Stock (Available for recommendations)</span>
+              </label>
+
               <div className="flex justify-end gap-3 pt-3 border-t border-[#E4E5E7]">
                 <Button
                   type="button"
@@ -831,6 +914,146 @@ export default function ProductsPage() {
                   className="!font-normal text-xs"
                 >
                   {submitting ? "Saving..." : "Create Product"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Product Modal */}
+      {editingProduct && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white border border-[#E4E5E7] rounded-md p-6 w-full max-w-xl space-y-4">
+            <h2 className="text-base font-medium text-[#222325]">
+              Edit Product
+            </h2>
+
+            {editError && (
+              <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-rose-600 text-xs font-normal">
+                {editError}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateProduct} className="space-y-4">
+              <div>
+                <label className="block text-xs font-normal text-[#404145] mb-1">
+                  Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editFormData.title}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, title: e.target.value })
+                  }
+                  className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-normal text-[#404145] mb-1">
+                    Price ($) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={editFormData.price}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, price: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-normal text-[#404145] mb-1">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    value={editFormData.category}
+                    onChange={(e) =>
+                      setEditFormData({ ...editFormData, category: e.target.value })
+                    }
+                    className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-normal text-[#404145] mb-1">
+                  Product Page Link (URL) *
+                </label>
+                <input
+                  type="url"
+                  required
+                  value={editFormData.productUrl}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, productUrl: e.target.value })
+                  }
+                  className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-normal text-[#404145] mb-1">
+                  Image Thumbnail Link (URL)
+                </label>
+                <input
+                  type="url"
+                  value={editFormData.imageUrl}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, imageUrl: e.target.value })
+                  }
+                  className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-normal text-[#404145] mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={editFormData.description}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, description: e.target.value })
+                  }
+                  className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73]"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-[#222325] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={editFormData.inStock}
+                  onChange={(e) =>
+                    setEditFormData({ ...editFormData, inStock: e.target.checked })
+                  }
+                  className="w-4 h-4 rounded border-[#E4E5E7] text-[#1DBF73] focus:ring-[#1DBF73] accent-[#1DBF73]"
+                />
+                <span>In Stock (Available for recommendations)</span>
+              </label>
+
+              <div className="flex justify-end gap-3 pt-3 border-t border-[#E4E5E7]">
+                <Button
+                  type="button"
+                  onClick={() => setEditingProduct(null)}
+                  variant="outline"
+                  className="text-[#222325] border-[#E4E5E7] !font-normal text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={editSubmitting}
+                  variant="primary"
+                  className="!font-normal text-xs"
+                >
+                  {editSubmitting ? "Updating..." : "Save Changes"}
                 </Button>
               </div>
             </form>
