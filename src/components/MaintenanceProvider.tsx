@@ -6,6 +6,11 @@ import { Megaphone } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect } from "react";
 
+interface PublicPlatformSettings {
+  maintenanceMode?: boolean;
+  announcementBanner?: string;
+}
+
 export default function MaintenanceProvider({
   children,
 }: {
@@ -14,9 +19,9 @@ export default function MaintenanceProvider({
   const pathname = usePathname();
   const router = useRouter();
 
-  const { data } = useQuery({
+  const { data } = useQuery<PublicPlatformSettings>({
     queryKey: ["publicPlatformSettings"],
-    queryFn: () => api.get("/api/settings/public") as Promise<any>,
+    queryFn: () => api.get("/api/settings/public") as Promise<PublicPlatformSettings>,
     refetchInterval: 20000,
     retry: 1,
   });
@@ -39,7 +44,7 @@ export default function MaintenanceProvider({
     } else {
       // If maintenance mode was turned OFF and user is stuck on /maintenance, send to home
       if (isMaintenancePage) {
-        router.replace("/dashboard");
+        router.replace("/");
       }
     }
   }, [isMaintenance, pathname, router]);
