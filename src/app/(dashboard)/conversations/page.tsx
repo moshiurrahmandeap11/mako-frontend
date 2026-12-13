@@ -1,9 +1,50 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { MessageSquare, Calendar, User, Bot, ShoppingBag, Download } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { fetchApi } from '@/lib/api-client';
 import { SessionListSkeleton } from '@/components/Skeleton';
+
+function renderFormattedText(text: string) {
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const parts = text.split(tokenRegex);
+
+  return parts.map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={i} className="px-1 py-0.5 rounded bg-black/5 font-mono text-[11px]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+    if (linkMatch) {
+      const [, label, rawUrl] = linkMatch;
+      try {
+        const parsed = new URL(rawUrl, 'https://example.com');
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return (
+            <a
+              key={i}
+              href={rawUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-medium hover:opacity-80"
+            >
+              {label}
+            </a>
+          );
+        }
+      } catch {}
+      return <Fragment key={i}>{label}</Fragment>;
+    }
+    return <Fragment key={i}>{part}</Fragment>;
+  });
+}
 
 interface RecommendedProduct {
   id: string;
@@ -34,17 +75,29 @@ export default function ConversationsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedConversation, setSelectedConversation] = useState<ConversationItem | null>(null);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   useEffect(() => {
-    fetchApi<{ conversations?: ConversationItem[] }>('/api/analytics/conversations')
+    let active = true;
+    fetchApi<{ conversations?: ConversationItem[]; pagination?: { totalPages?: number } }>(
+      `/api/analytics/conversations?page=${page}&limit=20`,
+    )
       .then((data) => {
+        if (!active) return;
         const list = data.conversations || [];
         setConversations(list);
+        setTotalPages(data.pagination?.totalPages || 1);
         if (list.length > 0) setSelectedConversation(list[0]);
       })
       .catch(console.error)
-      .finally(() => setLoading(false));
-  }, []);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page]);
 
   const handleDownloadPdf = async () => {
     if (!selectedConversation?.sessionId) return;
@@ -67,7 +120,7 @@ export default function ConversationsPage() {
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Download PDF error:', err);
-      alert('Failed to download PDF transcript. Please try again.');
+      toast.error('Failed to download PDF transcript. Please try again.');
     } finally {
       setDownloadingPdf(false);
     }
@@ -136,6 +189,32 @@ export default function ConversationsPage() {
               })
             )}
           </div>
+
+          {totalPages > 1 && (
+            <div className="p-2.5 border-t border-[#E4E5E7] bg-[#F7F7F7] flex items-center justify-between text-xs text-[#74767E]">
+              <span>
+                Page {page} of {totalPages}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={page <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 rounded bg-white border border-[#E4E5E7] text-[#222325] disabled:opacity-40 cursor-pointer"
+                >
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 rounded bg-white border border-[#E4E5E7] text-[#222325] disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Pane: Selected Transcript Viewer */}
@@ -179,13 +258,13 @@ export default function ConversationsPage() {
 
                       <div className={`max-w-[80%] space-y-2`}>
                         <div
-                          className={`p-3.5 rounded-md text-xs leading-relaxed ${
+                          className={`p-3.5 rounded-md text-xs leading-relaxed whitespace-pre-wrap ${
                             isUser
                               ? 'bg-[#1DBF73] text-white font-normal rounded-tr-none'
                               : 'bg-white border border-[#E4E5E7] text-[#222325] rounded-tl-none'
                           }`}
                         >
-                          {msg.content}
+                          {renderFormattedText(msg.content)}
                         </div>
 
                         {/* Tool Execution Details if present */}
