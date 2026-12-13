@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
@@ -19,11 +20,29 @@ function slugify(text: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+interface AdminBlogDetail {
+  id: string;
+  title?: string;
+  slug?: string;
+  excerpt?: string;
+  content?: string;
+  coverImage?: string;
+  category?: string;
+  tags?: string[];
+  authorName?: string;
+  authorRole?: string;
+  published?: boolean;
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string;
+}
+
 export default function EditBlogPage() {
   const router = useRouter();
   const params = useParams();
   const id = params?.id as string;
   const [loading, setLoading] = useState(false);
+  const [syncedBlogId, setSyncedBlogId] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
@@ -44,29 +63,28 @@ export default function EditBlogPage() {
   const { data: blogData, isLoading } = useQuery({
     queryKey: ["adminBlog", id],
     queryFn: async () => {
-      const res = await api.get("/api/admin/blogs/" + id);
-      return res.data.blog;
+      const res = (await api.get("/api/admin/blogs/" + id)) as { blog?: AdminBlogDetail };
+      return res.blog;
     },
     enabled: Boolean(id),
   });
 
-  useEffect(() => {
-    if (blogData) {
-      setTitle(blogData.title || "");
-      setSlug(blogData.slug || "");
-      setExcerpt(blogData.excerpt || "");
-      setContent(blogData.content || "");
-      setCoverImage(blogData.coverImage || "");
-      setCategory(blogData.category || "AI & E-commerce");
-      setTagsInput(Array.isArray(blogData.tags) ? blogData.tags.join(", ") : "");
-      setAuthorName(blogData.authorName || "Labto AI Team");
-      setAuthorRole(blogData.authorRole || "AI Research & Product");
-      setPublished(Boolean(blogData.published));
-      setMetaTitle(blogData.metaTitle || "");
-      setMetaDescription(blogData.metaDescription || "");
-      setMetaKeywords(blogData.metaKeywords || "");
-    }
-  }, [blogData]);
+  if (blogData && blogData.id !== syncedBlogId) {
+    setSyncedBlogId(blogData.id);
+    setTitle(blogData.title || "");
+    setSlug(blogData.slug || "");
+    setExcerpt(blogData.excerpt || "");
+    setContent(blogData.content || "");
+    setCoverImage(blogData.coverImage || "");
+    setCategory(blogData.category || "AI & E-commerce");
+    setTagsInput(Array.isArray(blogData.tags) ? blogData.tags.join(", ") : "");
+    setAuthorName(blogData.authorName || "Labto AI Team");
+    setAuthorRole(blogData.authorRole || "AI Research & Product");
+    setPublished(Boolean(blogData.published));
+    setMetaTitle(blogData.metaTitle || "");
+    setMetaDescription(blogData.metaDescription || "");
+    setMetaKeywords(blogData.metaKeywords || "");
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,13 +120,13 @@ export default function EditBlogPage() {
         metaKeywords,
       };
 
-      const res = await api.put("/api/admin/blogs/" + id, payload);
-      if (res.data.success) {
+      const res = (await api.put("/api/admin/blogs/" + id, payload)) as { success?: boolean };
+      if (res?.success) {
         toast.success("Blog post updated successfully!");
         router.push("/admin/blogs");
       }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Failed to update blog post.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to update blog post.");
     } finally {
       setLoading(false);
     }
@@ -292,9 +310,12 @@ export default function EditBlogPage() {
                 className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-lg text-xs focus:outline-none focus:border-[#1DBF73]"
               />
               {coverImage && (
-                <img
+                <Image
                   src={coverImage}
                   alt="Cover Preview"
+                  width={400}
+                  height={128}
+                  unoptimized
                   className="mt-2 w-full h-32 object-cover rounded-lg border border-[#E4E5E7]"
                 />
               )}
