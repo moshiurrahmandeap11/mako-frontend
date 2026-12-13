@@ -19,8 +19,26 @@ const TEMPLATE_PROMPTS: Record<string, string> = {
     "You are a helpful Labto AI Assistant. Assist users with their inquiries, provide customer support, recommend services, and help capture leads.",
 };
 
+interface ApiKeyItem {
+  id: string;
+  name?: string;
+  template?: string;
+  keyPrefix: string;
+  isActive: boolean;
+  allowedDomains?: string[];
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
+interface NewKeyData {
+  id: string;
+  fullKey?: string;
+  keyPrefix: string;
+  name?: string;
+}
+
 export default function ApiKeysPage() {
-  const [keys, setKeys] = useState<any[]>([]);
+  const [keys, setKeys] = useState<ApiKeyItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Form Config State
@@ -30,14 +48,14 @@ export default function ApiKeysPage() {
   const [prompt, setPrompt] = useState(TEMPLATE_PROMPTS["Customer Support"]);
 
   // Response UI State
-  const [newKeyData, setNewKeyData] = useState<any>(null);
+  const [newKeyData, setNewKeyData] = useState<NewKeyData | null>(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const loadKeys = async () => {
     setLoading(true);
     try {
-      const data = await fetchApi("/api/keys");
+      const data = await fetchApi<{ keys?: ApiKeyItem[] }>("/api/keys");
       setKeys(data.keys || []);
     } catch (err) {
       console.error(err);
@@ -47,7 +65,18 @@ export default function ApiKeysPage() {
   };
 
   useEffect(() => {
-    loadKeys();
+    let active = true;
+    fetchApi<{ keys?: ApiKeyItem[] }>("/api/keys")
+      .then((data) => {
+        if (active) setKeys(data.keys || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleTemplateChange = (selectedTemplate: string) => {
@@ -60,7 +89,7 @@ export default function ApiKeysPage() {
     setGenerating(true);
     setNewKeyData(null);
     try {
-      const data = await fetchApi("/api/keys", {
+      const data = await fetchApi<{ apiKey?: NewKeyData }>("/api/keys", {
         method: "POST",
         body: JSON.stringify({
           name: name || "My Support Bot",
@@ -69,15 +98,15 @@ export default function ApiKeysPage() {
           allowedDomains: [],
         }),
       });
-      setNewKeyData(data.apiKey);
+      setNewKeyData(data.apiKey ?? null);
       setShowConfig(false);
       setName("");
       loadKeys();
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Generation Failed",
-        text: err.message || "Failed to generate API Key.",
+        text: err instanceof Error ? err.message : "Failed to generate API Key.",
         confirmButtonText: "OK",
       });
     } finally {
@@ -107,11 +136,11 @@ export default function ApiKeysPage() {
         timer: 2500,
         timerProgressBar: true,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Revoke Failed",
-        text: err.message || "Failed to revoke key.",
+        text: err instanceof Error ? err.message : "Failed to revoke key.",
         confirmButtonText: "OK",
       });
     }
@@ -139,11 +168,11 @@ export default function ApiKeysPage() {
         timer: 2500,
         timerProgressBar: true,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Delete Failed",
-        text: err.message || "Failed to delete key.",
+        text: err instanceof Error ? err.message : "Failed to delete key.",
         confirmButtonText: "OK",
       });
     }
