@@ -56,6 +56,7 @@ export default function KnowledgeBasePage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedDomain, setSelectedDomain] = useState<string>("all");
+  const [prevSelectedDomain, setPrevSelectedDomain] = useState<string>("all");
   const [selectedSource, setSelectedSource] = useState<string>("all");
 
   // Modal states
@@ -85,7 +86,13 @@ export default function KnowledgeBasePage() {
   const loadKnowledge = async () => {
     setLoading(true);
     try {
-      const data = await fetchApi("/api/knowledge");
+      const data = await fetchApi<{
+        totalChunks: number;
+        totalPages: number;
+        allowedDomains?: string[];
+        sources: { url: string; chunkCount: number }[];
+        chunks: { id: string; url: string; content: string; createdAt: string }[];
+      }>("/api/knowledge");
       setKnowledgeData(data);
     } catch (err) {
       console.error("Failed to load knowledge base:", err);
@@ -95,7 +102,26 @@ export default function KnowledgeBasePage() {
   };
 
   useEffect(() => {
-    loadKnowledge();
+    let active = true;
+    fetchApi<{
+      totalChunks: number;
+      totalPages: number;
+      allowedDomains?: string[];
+      sources: { url: string; chunkCount: number }[];
+      chunks: { id: string; url: string; content: string; createdAt: string }[];
+    }>("/api/knowledge")
+      .then((data) => {
+        if (active) setKnowledgeData(data);
+      })
+      .catch((err) => {
+        console.error("Failed to load knowledge base:", err);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Compute all available domains & counts
@@ -182,9 +208,10 @@ export default function KnowledgeBasePage() {
   }, [domainFilteredChunks, search, selectedSource]);
 
   // Reset selected source filter if domain changes
-  useEffect(() => {
+  if (selectedDomain !== prevSelectedDomain) {
+    setPrevSelectedDomain(selectedDomain);
     setSelectedSource("all");
-  }, [selectedDomain]);
+  }
 
   const handleUploadDoc = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -200,7 +227,7 @@ export default function KnowledgeBasePage() {
           const base64Data = reader.result as string;
           const ext = docFile.name.split(".").pop()?.toLowerCase() || "pdf";
 
-          const res = await fetchApi("/api/knowledge/upload-doc", {
+          const res = await fetchApi<{ chunksCreated?: number }>("/api/knowledge/upload-doc", {
             method: "POST",
             body: JSON.stringify({
               filename: docFile.name,
@@ -222,8 +249,8 @@ export default function KnowledgeBasePage() {
             showConfirmButton: false,
           });
           loadKnowledge();
-        } catch (err: any) {
-          setDocError(err.message || "Failed to upload document");
+        } catch (err: unknown) {
+          setDocError(err instanceof Error ? err.message : "Failed to upload document");
         } finally {
           setUploadingDoc(false);
         }
@@ -232,8 +259,8 @@ export default function KnowledgeBasePage() {
         setDocError("Failed to read document file");
         setUploadingDoc(false);
       };
-    } catch (err: any) {
-      setDocError(err.message || "Failed to upload document");
+    } catch (err: unknown) {
+      setDocError(err instanceof Error ? err.message : "Failed to upload document");
       setUploadingDoc(false);
     }
   };
@@ -245,7 +272,7 @@ export default function KnowledgeBasePage() {
     setScrapingUrl(true);
 
     try {
-      const res = await fetchApi("/api/knowledge/scrape-url", {
+      const res = await fetchApi<{ chunksCreated?: number; productsIndexed?: number; pageTitle?: string }>("/api/knowledge/scrape-url", {
         method: "POST",
         body: JSON.stringify({ url: urlInput.trim() }),
       });
@@ -262,8 +289,8 @@ export default function KnowledgeBasePage() {
         showConfirmButton: false,
       });
       loadKnowledge();
-    } catch (err: any) {
-      setUrlError(err.message || "Failed to crawl and index URL");
+    } catch (err: unknown) {
+      setUrlError(err instanceof Error ? err.message : "Failed to crawl and index URL");
     } finally {
       setScrapingUrl(false);
     }
@@ -301,8 +328,8 @@ export default function KnowledgeBasePage() {
         showConfirmButton: false,
       });
       loadKnowledge();
-    } catch (err: any) {
-      setNoteError(err.message || "Failed to save note");
+    } catch (err: unknown) {
+      setNoteError(err instanceof Error ? err.message : "Failed to save note");
     } finally {
       setSavingNote(false);
     }
@@ -329,11 +356,11 @@ export default function KnowledgeBasePage() {
           timer: 1500,
           showConfirmButton: false,
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         swal.fire({
           icon: "error",
           title: "Failed to delete",
-          text: err.message,
+          text: err instanceof Error ? err.message : "Unable to delete chunk",
         });
       }
     }
@@ -375,11 +402,11 @@ export default function KnowledgeBasePage() {
           timer: 1500,
           showConfirmButton: false,
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         swal.fire({
           icon: "error",
           title: "Failed to clear",
-          text: err.message,
+          text: err instanceof Error ? err.message : "Unable to clear knowledge data",
         });
       }
     }
@@ -404,7 +431,7 @@ export default function KnowledgeBasePage() {
     if (result.isConfirmed) {
       setRescrapingAll(true);
       try {
-        const res = await fetchApi("/api/knowledge/rescrape-all", {
+        const res = await fetchApi<{ message?: string }>("/api/knowledge/rescrape-all", {
           method: "POST",
           body: isSpecificDomain
             ? JSON.stringify({ domain: selectedDomain })
@@ -420,11 +447,11 @@ export default function KnowledgeBasePage() {
             } in the background.`,
         });
         loadKnowledge();
-      } catch (err: any) {
+      } catch (err: unknown) {
         swal.fire({
           icon: "error",
           title: "Crawl Failed",
-          text: err.message || "Unable to initiate domain crawl",
+          text: err instanceof Error ? err.message : "Unable to initiate domain crawl",
         });
       } finally {
         setRescrapingAll(false);
