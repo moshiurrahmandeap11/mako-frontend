@@ -5,10 +5,28 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import { CreditCard, DollarSign, CheckCircle, ShieldCheck } from "lucide-react";
 
+interface PaidSubscriber {
+  id: string;
+  name?: string;
+  email: string;
+  planTier: string;
+  subscriptionStatus?: string;
+  polarCustomerId?: string;
+  stripeSubscriptionId?: string;
+  createdAt: string;
+}
+
+interface AdminSubscriptionsResponse {
+  estimatedMrr?: number;
+  totalPaid?: number;
+  breakdown?: Record<string, number>;
+  paidUsers?: PaidSubscriber[];
+}
+
 export default function AdminSubscriptionsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["adminSubscriptionsStats"],
-    queryFn: () => api.get("/api/admin/subscriptions") as Promise<any>,
+    queryFn: () => api.get("/api/admin/subscriptions") as Promise<AdminSubscriptionsResponse>,
   });
 
   const breakdown = data?.breakdown || {};
@@ -74,7 +92,7 @@ export default function AdminSubscriptionsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7]">
-              {paidUsers.map((u: any) => (
+              {paidUsers.map((u: PaidSubscriber) => (
                 <tr key={u.id} className="text-[#222325] hover:bg-[#F7F7F7] transition">
                   <td className="py-3 font-medium text-[#222325]">
                     {u.name || "Untitled"} <span className="font-normal font-mono text-[#74767E] text-[11px]">({u.email})</span>
