@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 
 interface WidgetConfigState {
@@ -64,7 +64,59 @@ export default function WidgetSettingsPage() {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [savingDomains, setSavingDomains] = useState(false);
   const [rescrapingDomain, setRescrapingDomain] = useState<string | null>(null);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (pollIntervalRef.current) {
+        clearInterval(pollIntervalRef.current);
+      }
+    };
+  }, []);
+
+  const refreshMerchantDomains = () => {
+    fetchApi<{
+      merchant?: {
+        allowedDomains?: string[];
+        domainStatuses?: { domain: string; status: string; chunkCount: number }[];
+      };
+    }>("/api/merchant/me")
+      .then((data) => {
+        setDomains(data.merchant?.allowedDomains || []);
+        setDomainStatuses(data.merchant?.domainStatuses || []);
+      })
+      .catch(console.error);
+  };
+
+  const pollScrapeStatus = () => {
+    if (pollIntervalRef.current) {
+      clearInterval(pollIntervalRef.current);
+    }
+    let attempts = 0;
+    pollIntervalRef.current = setInterval(async () => {
+      attempts += 1;
+      try {
+        const status = await fetchApi<{ isScraping?: boolean }>("/api/knowledge/scrape-status");
+        if (!status.isScraping || attempts >= 60) {
+          if (pollIntervalRef.current) {
+            clearInterval(pollIntervalRef.current);
+            pollIntervalRef.current = null;
+          }
+          setRescrapingDomain(null);
+          refreshMerchantDomains();
+        } else {
+          refreshMerchantDomains();
+        }
+      } catch {
+        if (attempts >= 60 && pollIntervalRef.current) {
+          clearInterval(pollIntervalRef.current);
+          pollIntervalRef.current = null;
+          setRescrapingDomain(null);
+        }
+      }
+    }, 3000);
+  };
   const [selectedFramework, setSelectedFramework] = useState("HTML");
 
   // Quick Create API Key Modal State
@@ -239,6 +291,8 @@ export default function WidgetSettingsPage() {
       setDomains(newDomains);
       setDomainInput("");
       toast.success(`Domain ${val} whitelisted and scraping triggered!`);
+      refreshMerchantDomains();
+      pollScrapeStatus();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to update domains");
     } finally {
@@ -271,9 +325,9 @@ export default function WidgetSettingsPage() {
         body: JSON.stringify({ domain }),
       });
       toast.success(`Background re-scraping initiated for ${domain}!`);
+      pollScrapeStatus();
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to re-scrape domain");
-    } finally {
       setRescrapingDomain(null);
     }
   };
@@ -322,7 +376,7 @@ export default function WidgetSettingsPage() {
 
   const scriptHost =
     process.env.NEXT_PUBLIC_WIDGET_SCRIPT_URL ||
-    "http://localhost:5005/widget.js";
+    "https://api.labtoai.com/widget.js";
   const [customKeyInput, setCustomKeyInput] = useState("");
   const apiKeyToUse = customKeyInput.trim() || "YOUR_API_KEY_SECRET";
 
@@ -474,7 +528,7 @@ export default function WidgetSettingsPage() {
             <div className="flex gap-2">
               <input
                 type="text"
-                placeholder="e.g. https://labtobit-frontend.vercel.app or my-store.com"
+                placeholder="e.g. https://yourstore.com or my-store.com"
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 onKeyDown={(e) =>
@@ -544,6 +598,7 @@ export default function WidgetSettingsPage() {
                           onClick={() => handleRemoveDomain(dom)}
                           variant="ghost"
                           size="sm"
+                          aria-label={`Remove domain ${dom}`}
                           icon={
                             <Trash2 className="w-3.5 h-3.5 text-[#74767E] hover:text-rose-600" />
                           }
