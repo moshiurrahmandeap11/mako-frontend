@@ -13,15 +13,56 @@ import {
   Zap,
 } from "lucide-react";
 
+interface PoolKeySlot {
+  index: number;
+  keyPrefix: string;
+  isRateLimited?: boolean;
+  rateLimitExpiresInSec?: number;
+  requestsToday?: number;
+  lastUsedAt?: string;
+}
+
+interface KeyPoolStatus {
+  provider?: string;
+  model?: string;
+  speed?: string;
+  totalKeys?: number;
+  activeKeys?: number;
+  rateLimitedKeys?: number;
+  keys?: PoolKeySlot[];
+}
+
+interface TopTokenConsumer {
+  id: string;
+  name?: string;
+  email: string;
+  planTier?: string;
+  messagesCount?: number;
+  messageCount?: number;
+  tokensUsed?: number;
+}
+
+interface AdminTokenUsageResponse {
+  totalTokens?: number;
+  totalMessages?: number;
+  topConsumers?: TopTokenConsumer[];
+}
+
+interface AdminKeyPoolsResponse {
+  groq?: KeyPoolStatus;
+  openrouter?: KeyPoolStatus;
+  gemini?: KeyPoolStatus;
+}
+
 export default function AdminTokenUsagePage() {
   const { data: tokenData, isLoading: isTokenLoading } = useQuery({
     queryKey: ["adminTokenMetrics"],
-    queryFn: () => api.get("/api/admin/token-usage") as Promise<any>,
+    queryFn: () => api.get("/api/admin/token-usage") as Promise<AdminTokenUsageResponse>,
   });
 
   const { data: poolData, isLoading: isPoolLoading } = useQuery({
     queryKey: ["adminKeyPoolsStatus"],
-    queryFn: () => api.get("/api/admin/key-pools") as Promise<any>,
+    queryFn: () => api.get("/api/admin/key-pools") as Promise<AdminKeyPoolsResponse>,
     refetchInterval: 10000,
   });
 
@@ -60,7 +101,7 @@ export default function AdminTokenUsagePage() {
 
   const renderPoolCard = (
     title: string,
-    pool: any,
+    pool: KeyPoolStatus,
     defaultModel: string,
     defaultSpeed: string,
   ) => {
@@ -116,7 +157,7 @@ export default function AdminTokenUsagePage() {
           {/* Key Slots Grid */}
           <div className="space-y-1.5 mt-3">
             {pool.keys && pool.keys.length > 0 ? (
-              pool.keys.map((k: any) => (
+              pool.keys.map((k: PoolKeySlot) => (
                 <div
                   key={k.index}
                   className="px-3 py-2 bg-[#F7F7F7] border border-[#E4E5E7] rounded-md flex items-center justify-between text-xs"
@@ -343,7 +384,7 @@ export default function AdminTokenUsagePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7]">
-              {topConsumers.map((c: any, idx: number) => {
+              {topConsumers.map((c: TopTokenConsumer, idx: number) => {
                 const percentage =
                   totalTokens > 0
                     ? Math.round(((c.tokensUsed || 0) / totalTokens) * 100)
