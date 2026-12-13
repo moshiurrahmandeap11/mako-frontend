@@ -102,7 +102,7 @@ export default function Sidebar({
       {/* Footer Account & Tier Info */}
       <div className="p-4 border-t border-[#E4E5E7]">
         <div className="mb-3 px-1 py-1 flex items-center justify-between text-xs font-normal">
-          <span className="text-[#74767E]">Current Plan :</span>
+          <span className="text-[#74767E]">Current Plan:</span>
           <span className="text-[#222325]">
             {merchant?.planTier
               ? merchant.planTier.charAt(0).toUpperCase() + merchant.planTier.slice(1).toLowerCase()
@@ -110,13 +110,15 @@ export default function Sidebar({
           </span>
         </div>
 
-        <Link
-          href="/billing"
-          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-normal bg-[#1DBF73] text-white rounded-md hover:bg-[#19A463] transition cursor-pointer"
-        >
-          <TbSparkle2 className="w-4 h-4" />
-          <span>Upgrade Plan</span>
-        </Link>
+        {merchant?.planTier !== "ENTERPRISE" && (
+          <Link
+            href="/billing"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-normal bg-[#1DBF73] text-white rounded-md hover:bg-[#19A463] transition cursor-pointer"
+          >
+            <TbSparkle2 className="w-4 h-4" />
+            <span>Upgrade Plan</span>
+          </Link>
+        )}
       </div>
     </div>
   );
