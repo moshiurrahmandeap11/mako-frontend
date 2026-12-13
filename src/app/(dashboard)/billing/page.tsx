@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/Skeleton";
 import { fetchApi } from "@/lib/api-client";
 import {
   ArrowRight,
+  Download,
   Loader2,
   ShieldAlert,
   ShieldCheck,
@@ -33,11 +34,13 @@ interface BillingInvoice {
   createdAt: string;
   dateFormatted?: string;
   invoiceUrl?: string;
+  pdf?: string;
 }
 
 export default function BillingPage() {
   const [actionLoading, setActionLoading] = useState(false);
   const [topupLoading, setTopupLoading] = useState<string | null>(null);
+  const [downloadingInvoiceId, setDownloadingInvoiceId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const {
@@ -422,6 +425,45 @@ export default function BillingPage() {
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-normal bg-[#F0F2F5] text-[#62646A] border border-[#E4E5E7]">
                           {inv.status}
                         </span>
+                        {inv.pdf && (
+                          <button
+                            type="button"
+                            disabled={downloadingInvoiceId === inv.id}
+                            onClick={async () => {
+                              setDownloadingInvoiceId(inv.id);
+                              try {
+                                const data = await fetchApi<{ url?: string }>(
+                                  inv.pdf as string,
+                                );
+                                if (data.url && /^https?:\/\//i.test(data.url)) {
+                                  window.open(
+                                    data.url,
+                                    "_blank",
+                                    "noopener,noreferrer",
+                                  );
+                                } else {
+                                  toast.error("Invoice PDF not available yet.");
+                                }
+                              } catch (err: unknown) {
+                                toast.error(
+                                  err instanceof Error
+                                    ? err.message
+                                    : "Failed to download invoice.",
+                                );
+                              } finally {
+                                setDownloadingInvoiceId(null);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-normal border border-[#E4E5E7] text-[#404145] hover:bg-[#F7F7F7] disabled:opacity-50 cursor-pointer"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>
+                              {downloadingInvoiceId === inv.id
+                                ? "Loading..."
+                                : "PDF"}
+                            </span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
