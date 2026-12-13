@@ -41,8 +41,8 @@ export default function LoginClient() {
 
       router.push("/dashboard");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Failed to login");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to login");
     } finally {
       setLoading(false);
     }
@@ -57,8 +57,12 @@ export default function LoginClient() {
         provider,
         callbackURL: `${origin}/dashboard`,
       });
-    } catch (err: any) {
-      setError(err.message || `Failed to sign in with ${provider}`);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : `Failed to sign in with ${provider}`,
+      );
     }
   };
 
