@@ -1,6 +1,6 @@
 const API_BASE_URL = ''; // Proxied via Next.js rewrites
 
-export async function fetchApi<T = any>(path: string, options: RequestInit = {}): Promise<T> {
+export async function fetchApi<T = unknown>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
