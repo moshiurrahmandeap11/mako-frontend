@@ -27,11 +27,15 @@ export default function LandingPage() {
       {/* Schema.org Structured Data (SSR) */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(softwareSchema).replace(/</g, "\\u003c"),
+        }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(orgSchema).replace(/</g, "\\u003c"),
+        }}
       />
 
       <div className="bg-bg text-text-color flex flex-col overflow-x-hidden min-h-screen">
