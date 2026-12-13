@@ -1,26 +1,23 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { authClient } from '@/lib/auth-client';
-import { User, Upload, Sparkles, Check, Loader2 } from 'lucide-react';
+import { User, Upload, Loader2 } from 'lucide-react';
+import Image from 'next/image';
 import toast from 'react-hot-toast';
 import Button from '@/components/Button';
 import { useRouter } from 'next/navigation';
 
 export default function ProfilePage() {
   const { data: session, isPending } = authClient.useSession();
-  const [name, setName] = useState('');
-  const [image, setImage] = useState<string | null>(null);
+  const [nameOverride, setNameOverride] = useState<string | null>(null);
+  const [imageOverride, setImageOverride] = useState<string | null | undefined>(undefined);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    if (session?.user) {
-      setName(session.user.name || '');
-      setImage(session.user.image || null);
-    }
-  }, [session]);
+  const name = nameOverride ?? session?.user?.name ?? '';
+  const image = imageOverride !== undefined ? imageOverride : (session?.user?.image || null);
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -35,7 +32,7 @@ export default function ProfilePage() {
     const reader = new FileReader();
     reader.onload = (event) => {
       if (event.target?.result) {
-        setImage(event.target.result as string);
+        setImageOverride(event.target.result as string);
       }
     };
     reader.readAsDataURL(file);
@@ -63,9 +60,9 @@ export default function ProfilePage() {
         }
       });
       router.refresh(); 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      toast.error(error?.message || 'Failed to update profile. Please try again.');
+      toast.error(error instanceof Error ? error.message : 'Failed to update profile. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -99,7 +96,7 @@ export default function ProfilePage() {
             <div className="relative group">
               <div className="w-20 h-20 rounded-full bg-slate-100 overflow-hidden flex items-center justify-center border-2 border-slate-200">
                 {image ? (
-                  <img src={image} alt="Profile" className="w-full h-full object-cover" />
+                  <Image src={image} alt="Profile" width={80} height={80} unoptimized className="w-full h-full object-cover" />
                 ) : (
                   <User className="w-8 h-8 text-[#74767E]" strokeWidth={1.5} />
                 )}
@@ -145,7 +142,7 @@ export default function ProfilePage() {
                 id="name"
                 type="text"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setNameOverride(e.target.value)}
                 className="w-full bg-white border border-[#E4E5E7] rounded-md px-3 py-2 text-xs text-[#222325] focus:outline-none focus:border-[#1DBF73] transition-colors"
                 placeholder="John Doe"
               />
