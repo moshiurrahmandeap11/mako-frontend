@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Key,
   ArrowRight,
-  Zap,
   Code2,
   Users,
   Globe,
@@ -18,25 +17,35 @@ import { fetchApi } from '@/lib/api-client';
 import Button from '@/components/Button';
 import { MetricCardSkeleton } from '@/components/Skeleton';
 
+interface VisitorCountry {
+  countryCode: string;
+  country: string;
+  count: number;
+}
+
+interface AnalyticsSummary {
+  totalUniqueVisitors?: number;
+  totalProducts?: number;
+  totalConversations?: number;
+  totalApiKeys?: number;
+  planTier?: string;
+  credits?: {
+    totalAllowedCredits?: number;
+    creditsUsedThisMonth?: number;
+    creditsRemaining?: number;
+    rolloverEnabled?: boolean;
+    rolloverCredits?: number;
+  };
+  visitorCountries?: VisitorCountry[];
+}
+
 export default function OverviewPage() {
-  const [summary, setSummary] = useState<any>(null);
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get('session_id');
-    const tier = params.get('tier');
-
-    if (sessionId || tier) {
-      fetchApi(`/api/billing/verify?session_id=${sessionId || ''}&tier=${tier || ''}`)
-        .then(() => {
-          window.history.replaceState({}, '', window.location.pathname);
-        })
-        .catch(console.error);
-    }
-
-    fetchApi('/api/analytics/summary')
-      .then((data) => setSummary(data.summary))
+    fetchApi<{ summary?: AnalyticsSummary }>('/api/analytics/summary')
+      .then((data) => setSummary(data.summary ?? null))
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
@@ -123,9 +132,9 @@ export default function OverviewPage() {
             </div>
             <p className="text-[#62646A] text-xs mt-1">
               Plan Tier: <strong className="text-[#222325] font-medium">{summary?.planTier || 'FREE'}</strong>
-              {credits?.rolloverCredits > 0 && (
+              {(credits?.rolloverCredits ?? 0) > 0 && (
                 <span className="text-[#62646A] font-normal ml-2">
-                  (+{credits.rolloverCredits.toLocaleString()} rolled over from last month)
+                  (+{credits?.rolloverCredits?.toLocaleString()} rolled over from last month)
                 </span>
               )}
             </p>
@@ -208,7 +217,7 @@ export default function OverviewPage() {
 
         {summary?.visitorCountries && summary.visitorCountries.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {summary.visitorCountries.map((c: any, idx: number) => (
+            {summary.visitorCountries.map((c: VisitorCountry, idx: number) => (
               <div key={idx} className="p-4 rounded-md bg-[#F7F7F7] border border-[#E4E5E7] flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-md bg-[#F0F2F5] border border-[#E4E5E7] text-[#62646A] font-normal text-xs flex items-center justify-center">
