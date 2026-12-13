@@ -3,8 +3,21 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
-import { Bug, Trash2, X, Image as ImageIcon } from "lucide-react";
+import { Trash2, X, Image as ImageIcon } from "lucide-react";
 import toast from "react-hot-toast";
+
+interface BugReportItem {
+  id: string;
+  title?: string;
+  description?: string;
+  status: string;
+  screenshotUrl?: string;
+  imageUrl?: string;
+  email?: string;
+  userEmail?: string;
+  pageUrl?: string;
+  createdAt: string;
+}
 
 export default function AdminBugReportsPage() {
   const queryClient = useQueryClient();
@@ -13,7 +26,7 @@ export default function AdminBugReportsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["adminBugReportsList", statusFilter],
-    queryFn: () => api.get(`/api/admin/bugs?status=${statusFilter}`) as Promise<any>,
+    queryFn: () => api.get(`/api/admin/bugs?status=${statusFilter}`) as Promise<{ bugs?: BugReportItem[] }>,
   });
 
   const bugs = data?.bugs || [];
@@ -71,7 +84,7 @@ export default function AdminBugReportsPage() {
           <div className="py-12 text-center text-xs text-[#74767E]">No bug reports found.</div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {bugs.map((b: any) => (
+            {bugs.map((b: BugReportItem) => (
               <div
                 key={b.id}
                 className="p-4 sm:p-5 bg-[#F7F7F7] border border-[#E4E5E7] rounded-md space-y-3 flex flex-col justify-between"
@@ -108,7 +121,7 @@ export default function AdminBugReportsPage() {
                   {b.imageUrl && (
                     <div className="pt-2">
                       <button
-                        onClick={() => setActiveLightboxImg(b.imageUrl)}
+                        onClick={() => setActiveLightboxImg(b.imageUrl || null)}
                         className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 border border-[#E4E5E7] rounded-md text-[11px] text-[#1DBF73] transition"
                       >
                         <ImageIcon className="w-3.5 h-3.5" />
