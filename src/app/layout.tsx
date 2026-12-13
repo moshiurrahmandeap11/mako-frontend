@@ -87,15 +87,16 @@ export default function RootLayout({
           `}
         </Script>
 
-        <Script
-          src={
-            process.env.NEXT_PUBLIC_WIDGET_SCRIPT_URL ||
-            "https://api.labtoai.com/widget.js" ||
-            "http://localhost:5005/widget.js"
-          }
-          data-api-key="aiw_live_02626d43ec0add07fb12343815623e278b99925eb64af8a9"
-          strategy="lazyOnload"
-        />
+        {process.env.NEXT_PUBLIC_WIDGET_API_KEY && (
+          <Script
+            src={
+              process.env.NEXT_PUBLIC_WIDGET_SCRIPT_URL ||
+              "https://api.labtoai.com/widget.js"
+            }
+            data-api-key={process.env.NEXT_PUBLIC_WIDGET_API_KEY}
+            strategy="lazyOnload"
+          />
+        )}
       </body>
     </html>
   );
