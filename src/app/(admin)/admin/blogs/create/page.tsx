@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
 import { ArrowLeft, Save, Globe, Sparkles } from "lucide-react";
@@ -81,13 +82,13 @@ export default function CreateBlogPage() {
         metaKeywords,
       };
 
-      const res = await api.post("/api/admin/blogs", payload);
-      if (res.data.success) {
+      const res = (await api.post("/api/admin/blogs", payload)) as { success?: boolean };
+      if (res?.success) {
         toast.success("Blog post created successfully!");
         router.push("/admin/blogs");
       }
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Failed to create blog post.");
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to create blog post.");
     } finally {
       setLoading(false);
     }
@@ -268,9 +269,12 @@ export default function CreateBlogPage() {
                 className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-lg text-xs focus:outline-none focus:border-[#1DBF73]"
               />
               {coverImage && (
-                <img
+                <Image
                   src={coverImage}
                   alt="Cover Preview"
+                  width={400}
+                  height={128}
+                  unoptimized
                   className="mt-2 w-full h-32 object-cover rounded-lg border border-[#E4E5E7]"
                 />
               )}
