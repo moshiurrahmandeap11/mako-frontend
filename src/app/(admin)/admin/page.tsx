@@ -5,23 +5,45 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import {
   Users,
-  CreditCard,
   MessageSquare,
   BookOpen,
   Inbox,
   Bug,
   DollarSign,
   ArrowRight,
-  Sparkles,
-  ShieldAlert,
 } from "lucide-react";
 import Link from "next/link";
 import Button from "@/components/Button";
 
+interface RecentMerchant {
+  id: string;
+  name?: string;
+  email: string;
+  planTier: string;
+  createdAt: string;
+}
+
+interface AdminOverviewResponse {
+  metrics?: {
+    totalMerchants?: number;
+    totalConversations?: number;
+    totalMessages?: number;
+    totalTokensEstimated?: number;
+    totalKnowledgeChunks?: number;
+    openInquiries?: number;
+    pendingInquiriesCount?: number;
+    openBugReports?: number;
+    openBugsCount?: number;
+    estimatedMrr?: number;
+    tierBreakdown?: Record<string, number>;
+  };
+  recentMerchants?: RecentMerchant[];
+}
+
 export default function AdminOverviewPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["adminOverviewStats"],
-    queryFn: () => api.get("/api/admin/overview") as Promise<any>,
+    queryFn: () => api.get("/api/admin/overview") as Promise<AdminOverviewResponse>,
   });
 
   const metrics = data?.metrics || {};
@@ -235,7 +257,7 @@ export default function AdminOverviewPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E4E5E7]">
-              {recentMerchants.map((m: any) => (
+              {recentMerchants.map((m: RecentMerchant) => (
                 <tr key={m.id} className="text-[#222325] hover:bg-[#F7F7F7] transition">
                   <td className="py-3 font-medium text-[#222325]">{m.name || "Untitled"}</td>
                   <td className="py-3 font-mono text-[#62646A]">{m.email}</td>
