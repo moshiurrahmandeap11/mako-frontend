@@ -31,7 +31,6 @@ interface BlogListClientProps {
 export default function BlogListClient({
   initialBlogs,
   categories,
-  total,
 }: BlogListClientProps) {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -132,6 +131,7 @@ export default function BlogListClient({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
                   <div className="lg:col-span-7 relative h-60 sm:h-72 lg:h-auto overflow-hidden bg-[#F4F4F5]">
                     {featuredBlog.coverImage ? (
+                      /* eslint-disable-next-line @next/next/no-img-element */
                       <img
                         src={featuredBlog.coverImage}
                         alt={featuredBlog.title}
@@ -217,6 +217,7 @@ export default function BlogListClient({
                   >
                     <div className="relative h-44 overflow-hidden bg-[#F4F4F5]">
                       {blog.coverImage ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
                         <img
                           src={blog.coverImage}
                           alt={blog.title}
@@ -227,7 +228,7 @@ export default function BlogListClient({
                           <Newspaper className="w-8 h-8 text-[#1DBF73]/40" />
                         </div>
                       )}
-                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-white/95 backdrop-blur-xs text-[#1DBF73] bg-[#F0FDF4] text-[10px] font-medium rounded-md border border-[#1DBF73]/20">
+                      <span className="absolute top-2.5 left-2.5 px-2 py-0.5 backdrop-blur-xs text-[#1DBF73] bg-[#F0FDF4] text-[10px] font-medium rounded-md border border-[#1DBF73]/20">
                         {blog.category}
                       </span>
                     </div>
