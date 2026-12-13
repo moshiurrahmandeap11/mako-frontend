@@ -13,70 +13,61 @@ import {
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
+interface BillingMerchant {
+  planTier?: string;
+  polarCustomerId?: string;
+  polarSubscriptionId?: string;
+  subscriptionStatus?: string;
+  currentPeriodEnd?: string;
+}
+
+interface BillingInvoice {
+  id: string;
+  number?: string;
+  amount: number;
+  amount_paid?: number;
+  currency?: string;
+  status: string;
+  created?: number;
+  createdAt: string;
+  dateFormatted?: string;
+  invoiceUrl?: string;
+}
+
 export default function BillingPage() {
-  const [merchant, setMerchant] = useState<any>(null);
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [merchant, setMerchant] = useState<BillingMerchant | null>(null);
+  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [topupLoading, setTopupLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const loadProfile = async () => {
-    setLoading(true);
-    try {
-      const data = await fetchApi("/api/merchant/me");
-      setMerchant(data.merchant);
-    } catch (err: any) {
-      setError(err.message || "Failed to fetch merchant details.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadInvoices = async () => {
-    setLoadingInvoices(true);
-    try {
-      const data = await fetchApi("/api/billing/invoices");
-      setInvoices(data.invoices || []);
-    } catch (err) {
-      console.error("Failed to load invoices:", err);
-    } finally {
-      setLoadingInvoices(false);
-    }
-  };
-
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get("session_id");
-    const tier = params.get("tier");
-    const billingType = params.get("billingType");
-
-    if (sessionId || tier) {
-      fetchApi(
-        `/api/billing/verify?session_id=${sessionId || ""}&tier=${tier || ""}&billingType=${billingType || ""}`,
-      )
-        .then(() => {
-          if (tier) {
-            if (billingType === "onetime") {
-              const credits = tier === "PRO" ? "30,000" : "10,000";
-              toast.success(
-                `Successfully added +${credits} AI Smart Credits! 🎉`,
-              );
-            } else {
-              toast.success(`Successfully upgraded to ${tier} Plan! 🎉`);
-            }
-          }
-          loadProfile();
-          window.history.replaceState({}, "", window.location.pathname);
-        })
-        .catch(() => {
-          loadProfile();
-        });
-    } else {
-      loadProfile();
-    }
-    loadInvoices();
+    let active = true;
+    const initBilling = async () => {
+      try {
+        const [profileData, invoicesData] = await Promise.all([
+          fetchApi<{ merchant?: BillingMerchant }>("/api/merchant/me"),
+          fetchApi<{ invoices?: BillingInvoice[] }>("/api/billing/invoices").catch(() => ({ invoices: [] })),
+        ]);
+        if (!active) return;
+        setMerchant(profileData.merchant ?? null);
+        setInvoices(invoicesData.invoices || []);
+      } catch (err: unknown) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to fetch merchant details.");
+      } finally {
+        if (active) {
+          setLoading(false);
+          setLoadingInvoices(false);
+        }
+      }
+    };
+    initBilling();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleOneTimeTopup = async (tier: "STARTER" | "PRO") => {
@@ -100,7 +91,7 @@ export default function BillingPage() {
           id: toastId,
         });
       }
-    } catch (err: any) {
+    } catch {
       toast.error("Failed to connect to billing server.", { id: toastId });
     } finally {
       setTopupLoading(null);
@@ -112,7 +103,7 @@ export default function BillingPage() {
     setError("");
     const toastId = toast.loading("Opening Polar.sh Customer Portal...");
     try {
-      const data = await fetchApi("/api/billing/portal", { method: "POST" });
+      const data = await fetchApi<{ url?: string }>("/api/billing/portal", { method: "POST" });
       if (data.url) {
         toast.success("Redirecting to billing portal...", { id: toastId });
         window.location.href = data.url;
@@ -120,11 +111,12 @@ export default function BillingPage() {
         toast.error("Billing portal session failed.", { id: toastId });
         setError("Billing portal session failed.");
       }
-    } catch (err: any) {
-      toast.error(err.message || "Failed to connect to billing server.", {
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to connect to billing server.";
+      toast.error(msg, {
         id: toastId,
       });
-      setError(err.message || "Failed to connect to billing server.");
+      setError(msg);
     } finally {
       setActionLoading(false);
     }
