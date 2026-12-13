@@ -48,6 +48,8 @@ export interface WidgetConfig {
   botName: string;
   position: "bottom-right" | "bottom-left";
   addToCartEnabled: boolean;
+  launcherPromptText?: string;
+  showLauncherPrompt?: boolean;
 }
 
 export interface ChatMessage {
