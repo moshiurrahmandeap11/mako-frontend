@@ -354,7 +354,7 @@ export default function ApiKeysPage() {
               <tr className="border-b border-[#E4E5E7] bg-[#F7F7F7] text-xs font-normal text-[#74767E]">
                 <th className="py-3 px-2.5 font-normal">Name / Key</th>
                 <th className="py-3 px-2.5 font-normal">Template</th>
-                <th className="py-3 px-2.5 font-normal hidden sm:table-cell">Domains</th>
+                <th className="py-3 px-2.5 font-normal hidden lg:table-cell">Domains</th>
                 <th className="py-3 px-2.5 font-normal">Status</th>
                 <th className="py-3 px-2.5 font-normal hidden xl:table-cell">Created</th>
                 <th className="py-3 px-2.5 font-normal hidden xl:table-cell">Last Used</th>
@@ -392,13 +392,25 @@ export default function ApiKeysPage() {
                       <p className="font-mono text-[11px] text-[#62646A] font-normal truncate">
                         {k.keyPrefix}••••••••
                       </p>
+                      {k.allowedDomains && k.allowedDomains.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1 lg:hidden">
+                          {k.allowedDomains.map((d) => (
+                            <span
+                              key={d}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#F0F2F5] text-[#404145] border border-[#E4E5E7]"
+                            >
+                              {d}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-2.5">
                       <span className="inline-block px-2 py-0.5 rounded-md text-xs font-normal bg-[#F0F2F5] text-[#62646A] border border-[#E4E5E7] whitespace-nowrap">
                         {k.template || "Customer Support"}
                       </span>
                     </td>
-                    <td className="py-3 px-3 max-w-[180px]">
+                    <td className="py-3 px-2.5 max-w-[180px] hidden lg:table-cell">
                       {k.allowedDomains && k.allowedDomains.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
                           {k.allowedDomains.map((d) => (
