@@ -36,7 +36,7 @@ export default function TechStackSection() {
       description:
         "Converts natural language shopper prompts into 1536-dimensional vector embeddings with cosine similarity distance scoring in under 1.2 seconds.",
       ctaText: "Explore RAG Engine",
-      ctaHref: "/features/rag-search",
+      ctaHref: "/#features",
       secondaryText: "pgvector + Gemini 2.0",
       codeHeader: "PostgreSQL Pooler Query",
       codeSnippet: `SELECT id, title, price, imageUrl,
@@ -59,7 +59,7 @@ LIMIT 5;`,
       description:
         "Decoupled iframe architecture emits standardized CustomEvents to mutate Shopify, WooCommerce, or custom Next.js carts without exposing backend secrets.",
       ctaText: "Inspect Event Bridge",
-      ctaHref: "/features/cart-bridge",
+      ctaHref: "/installation",
       secondaryText: "15ms Event Dispatch",
       codeHeader: "window.dispatchEvent Listener",
       codeSnippet: `window.addEventListener("ai-widget:add-to-cart", (e) => {
@@ -80,7 +80,7 @@ LIMIT 5;`,
       description:
         "Auto-extracts, chunks, and indexes warranty terms, return policies, and size charts from PDF and DOCX files with zero hallucinated answers.",
       ctaText: "View Parser Docs",
-      ctaHref: "/features/knowledge-base",
+      ctaHref: "/installation",
       secondaryText: "500 pages / minute",
       codeHeader: "Knowledge Chunking API",
       codeSnippet: `const response = await fetch('/api/knowledge-base/upload', {
