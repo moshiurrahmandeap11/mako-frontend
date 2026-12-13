@@ -61,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const backendUrl =
       process.env.NEXT_PUBLIC_BACKEND_URL ||
       process.env.INTERNAL_BACKEND_URL ||
-      "http://127.0.0.1:4000";
+      "http://localhost:5005";
 
     const res = await fetch(`${backendUrl}/api/blog?limit=100`, {
       next: { revalidate: 3600 },
@@ -70,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (res.ok) {
       const data = await res.json();
       const blogRoutes: MetadataRoute.Sitemap = (data.blogs || []).map(
-        (b: any) => ({
+        (b: { slug: string; publishedAt?: string }) => ({
           url: `${baseUrl}/blog/${b.slug}`,
           lastModified: b.publishedAt ? new Date(b.publishedAt) : new Date(),
           changeFrequency: "weekly",
