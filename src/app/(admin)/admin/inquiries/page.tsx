@@ -3,8 +3,19 @@
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
-import { Inbox, Trash2, Filter } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import toast from "react-hot-toast";
+
+interface InquiryItem {
+  id: string;
+  name?: string;
+  email?: string;
+  company?: string;
+  subject?: string;
+  message?: string;
+  status: string;
+  createdAt: string;
+}
 
 export default function AdminInquiriesPage() {
   const queryClient = useQueryClient();
@@ -12,7 +23,7 @@ export default function AdminInquiriesPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["adminInquiriesList", statusFilter],
-    queryFn: () => api.get(`/api/admin/inquiries?status=${statusFilter}`) as Promise<any>,
+    queryFn: () => api.get(`/api/admin/inquiries?status=${statusFilter}`) as Promise<{ inquiries?: InquiryItem[] }>,
   });
 
   const inquiries = data?.inquiries || [];
@@ -70,7 +81,7 @@ export default function AdminInquiriesPage() {
           <div className="py-12 text-center text-xs text-[#74767E]">No contact inquiries found.</div>
         ) : (
           <div className="space-y-3">
-            {inquiries.map((inq: any) => (
+            {inquiries.map((inq: InquiryItem) => (
               <div
                 key={inq.id}
                 className="p-4 sm:p-5 bg-[#F7F7F7] border border-[#E4E5E7] rounded-md space-y-2.5"
