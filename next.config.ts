@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactCompiler: true,
   images: {
-    qualities: [75, 100],
+    qualities: [75, 95, 100],
+    // Wildcard remotePatterns allow rendering arbitrary merchant product/blog images
     remotePatterns: [
       {
         protocol: "https",
