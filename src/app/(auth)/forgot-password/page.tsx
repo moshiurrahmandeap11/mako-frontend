@@ -30,8 +30,8 @@ export default function ForgotPasswordPage() {
       }
 
       router.push(`/reset-password?email=${encodeURIComponent(email)}`);
-    } catch (err: any) {
-      setError(err.message || 'Failed to send password reset code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to send password reset code');
     } finally {
       setLoading(false);
     }
@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[#222325]">Forgot Password?</h1>
           <p className="text-[#62646A] text-sm mt-2">
-            Enter your work email address and we'll send you a 6-digit OTP code to reset your password.
+            Enter your work email address and we&apos;ll send you a 6-digit OTP code to reset your password.
           </p>
         </div>
 
