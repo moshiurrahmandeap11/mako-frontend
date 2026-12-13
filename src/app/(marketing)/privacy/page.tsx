@@ -312,7 +312,7 @@ export default function PrivacyPage() {
                   Chat &amp; session data:
                 </span>{" "}
                 Visitor conversation session IDs and related chat logs are
-                retained for [X days/months], after which they are deleted or
+                retained for 90 days, after which they are deleted or
                 anonymized.
               </li>
               <li>
@@ -327,7 +327,7 @@ export default function PrivacyPage() {
                   Billing records:
                 </span>{" "}
                 Retained as required by applicable tax and accounting laws,
-                typically [X years].
+                typically 7 years.
               </li>
               <li>
                 <span className="text-[#201515] font-medium">
