@@ -103,6 +103,7 @@ export default function ProfilePage() {
               </div>
               <button
                 type="button"
+                aria-label="Upload profile picture"
                 onClick={() => fileInputRef.current?.click()}
                 className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity rounded-full cursor-pointer"
               >
@@ -124,6 +125,7 @@ export default function ProfilePage() {
               </p>
               <button
                 type="button"
+                aria-label="Upload profile picture"
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-2 text-xs font-normal text-[#1DBF73] hover:underline transition-colors cursor-pointer"
               >
