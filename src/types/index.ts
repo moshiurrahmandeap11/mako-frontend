@@ -54,7 +54,7 @@ export interface ChatMessage {
   id?: string;
   role: "user" | "assistant" | "tool";
   content: string;
-  toolCalls?: any;
+  toolCalls?: unknown;
   createdAt?: string;
 }
 
