@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -16,16 +16,23 @@ import {
   Inbox,
   Bug,
   Settings,
-  ShieldCheck,
-  ArrowUpRight,
   LogOut,
   Menu,
   X,
   Store,
-  Sparkles,
   MailCheck,
   Newspaper,
 } from "lucide-react";
+
+interface AdminMerchantProfile {
+  merchant?: {
+    id?: string;
+    name?: string;
+    email?: string;
+    role?: string;
+    isAdmin?: boolean;
+  };
+}
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -34,12 +41,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const { data: merchantData, isLoading, isError } = useQuery({
     queryKey: ["merchantProfile"],
-    queryFn: () => api.get("/api/merchant/me") as Promise<any>,
+    queryFn: () => api.get("/api/merchant/me") as Promise<AdminMerchantProfile>,
     retry: false,
   });
 
   const merchant = merchantData?.merchant;
   const isAdmin = Boolean(merchant && (merchant.role === "ADMIN" || merchant.isAdmin === true));
+
+  useEffect(() => {
+    if (!isLoading && (isError || !merchant || !isAdmin)) {
+      router.replace("/dashboard");
+    }
+  }, [isLoading, isError, merchant, isAdmin, router]);
 
   if (isLoading) {
     return (
@@ -53,9 +66,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   if (isError || !merchant || !isAdmin) {
-    if (typeof window !== "undefined") {
-      router.replace("/dashboard");
-    }
     return null;
   }
 
