@@ -14,11 +14,34 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
 import * as XLSX from "xlsx";
 
+interface ProductItem {
+  id: string;
+  externalId: string;
+  title: string;
+  description?: string;
+  price: number;
+  currency: string;
+  imageUrl?: string;
+  productUrl: string;
+  category?: string;
+  inStock: boolean;
+}
+
+interface ImportResult {
+  totalProcessed?: number;
+  createdCount?: number;
+  importedCount?: number;
+  updatedCount?: number;
+  failedCount?: number;
+  message?: string;
+}
+
 export default function ProductsPage() {
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<ProductItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedDomain, setSelectedDomain] = useState("all");
@@ -26,6 +49,7 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [prevFilterKey, setPrevFilterKey] = useState("1||all");
   const [deletingBulk, setDeletingBulk] = useState(false);
 
   // Add Product Modal State
@@ -49,12 +73,22 @@ export default function ProductsPage() {
   const [importFile, setImportFile] = useState<File | null>(null);
   const [isDraggingExcel, setIsDraggingExcel] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<any>(null);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
 
-  const loadProducts = async () => {
+  const filterKey = `${page}|${search}|${selectedDomain}`;
+  if (filterKey !== prevFilterKey) {
+    setPrevFilterKey(filterKey);
+    setSelectedIds([]);
+  }
+
+  const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await fetchApi(
+      const data = await fetchApi<{
+        products?: ProductItem[];
+        pagination?: { totalPages?: number };
+        domains?: string[];
+      }>(
         `/api/products?page=${page}&limit=10&search=${encodeURIComponent(search)}&domain=${encodeURIComponent(selectedDomain)}`,
       );
       setProducts(data.products || []);
@@ -67,11 +101,32 @@ export default function ProductsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page, search, selectedDomain]);
 
   useEffect(() => {
-    setSelectedIds([]);
-    loadProducts();
+    let active = true;
+    fetchApi<{
+      products?: ProductItem[];
+      pagination?: { totalPages?: number };
+      domains?: string[];
+    }>(
+      `/api/products?page=${page}&limit=10&search=${encodeURIComponent(search)}&domain=${encodeURIComponent(selectedDomain)}`,
+    )
+      .then((data) => {
+        if (!active) return;
+        setProducts(data.products || []);
+        setTotalPages(data.pagination?.totalPages || 1);
+        if (data.domains && Array.isArray(data.domains)) {
+          setAvailableDomains(data.domains);
+        }
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [page, search, selectedDomain]);
 
   const handleCreateProduct = async (e: React.FormEvent) => {
@@ -100,8 +155,8 @@ export default function ProductsPage() {
         inStock: true,
       });
       loadProducts();
-    } catch (err: any) {
-      setModalError(err.message || "Failed to create product");
+    } catch (err: unknown) {
+      setModalError(err instanceof Error ? err.message : "Failed to create product");
     } finally {
       setSubmitting(false);
     }
@@ -156,11 +211,11 @@ export default function ProductsPage() {
         timer: 1800,
         showConfirmButton: false,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Delete Failed",
-        text: err.message || "Failed to delete selected products",
+        text: err instanceof Error ? err.message : "Failed to delete selected products",
         confirmButtonText: "OK",
       });
     } finally {
@@ -197,11 +252,11 @@ export default function ProductsPage() {
         timer: 1800,
         showConfirmButton: false,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Clear Failed",
-        text: err.message || "Failed to clear catalog.",
+        text: err instanceof Error ? err.message : "Failed to clear catalog.",
         confirmButtonText: "OK",
       });
     }
@@ -230,11 +285,11 @@ export default function ProductsPage() {
         timer: 1800,
         showConfirmButton: false,
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Delete Failed",
-        text: err.message || "Failed to delete product",
+        text: err instanceof Error ? err.message : "Failed to delete product",
         confirmButtonText: "OK",
       });
     }
@@ -288,7 +343,7 @@ export default function ProductsPage() {
       const workbook = XLSX.read(buffer, { type: "buffer" });
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
-      const rows: any[] = XLSX.utils.sheet_to_json(sheet);
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet);
 
       if (!rows || rows.length === 0) {
         throw new Error(
@@ -307,7 +362,7 @@ export default function ProductsPage() {
           r.title || r.name || r.Title || "Untitled Product",
         ).trim(),
         description: String(r.description || r.Description || "").trim(),
-        price: parseFloat(r.price || r.Price || 0),
+        price: parseFloat(String(r.price ?? r.Price ?? 0)),
         currency: String(r.currency || r.Currency || "USD")
           .toUpperCase()
           .trim(),
@@ -320,20 +375,21 @@ export default function ProductsPage() {
           String(r.inStock || r.in_stock || "TRUE").toUpperCase() !== "FALSE",
       }));
 
-      const res = await fetchApi("/api/products/import", {
+      const res = await fetchApi<ImportResult>("/api/products/import", {
         method: "POST",
         body: JSON.stringify({ products: productsToImport }),
       });
 
       setImportResult(res);
       loadProducts();
-    } catch (err: any) {
+    } catch (err: unknown) {
       swal.fire({
         icon: "error",
         title: "Import Failed",
         text:
-          err.message ||
-          "Failed to parse Excel file. Please download and check the sample template.",
+          err instanceof Error
+            ? err.message
+            : "Failed to parse Excel file. Please download and check the sample template.",
         confirmButtonText: "OK",
       });
     } finally {
@@ -531,9 +587,12 @@ export default function ProductsPage() {
                       </td>
                       <td className="py-3.5 px-4 flex items-center gap-3">
                         {p.imageUrl ? (
-                          <img
+                          <Image
                             src={p.imageUrl}
                             alt={p.title}
+                            width={36}
+                            height={36}
+                            unoptimized
                             className="w-9 h-9 rounded-md object-cover bg-slate-100 border border-[#E4E5E7]"
                           />
                         ) : (
