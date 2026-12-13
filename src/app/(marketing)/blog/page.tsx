@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     siteName: "Labto AI",
     images: [
       {
-        url: "https://labtoai.com/og-blog.png",
+        url: "https://labtoai.com/og-image.png",
         width: 1200,
         height: 630,
         alt: "Labto AI Blog",
