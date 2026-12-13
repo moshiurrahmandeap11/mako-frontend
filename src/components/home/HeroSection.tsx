@@ -85,7 +85,7 @@ export default function HeroSection() {
             alt="AI Storefront Assistant Preview"
             fill
             priority
-            quality={95}
+            quality={100}
             className="object-cover object-bottom"
           />
         </div>
