@@ -58,6 +58,7 @@ export default function PlatformLogosBar() {
                 key={platform.name}
                 className="h-20 sm:h-24 md:h-28 flex items-center justify-center p-2 sm:p-4 md:p-6 group cursor-default"
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={platform.logo}
                   alt={platform.name}
