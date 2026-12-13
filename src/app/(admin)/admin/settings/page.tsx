@@ -1,15 +1,25 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import { Save } from "lucide-react";
 import Button from "@/components/Button";
 import toast from "react-hot-toast";
 
+interface AdminSettingsResponse {
+  settings?: {
+    maintenanceMode?: boolean;
+    maintenanceMessage?: string;
+    announcementBanner?: string;
+    defaultSignupCredits?: number;
+  };
+}
+
 export default function AdminSettingsPage() {
   const queryClient = useQueryClient();
 
+  const [hasSynced, setHasSynced] = useState(false);
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState("");
   const [announcementBanner, setAnnouncementBanner] = useState("");
@@ -17,20 +27,19 @@ export default function AdminSettingsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["adminPlatformSettings"],
-    queryFn: () => api.get("/api/admin/settings") as Promise<any>,
+    queryFn: () => api.get("/api/admin/settings") as Promise<AdminSettingsResponse>,
   });
 
-  useEffect(() => {
-    if (data?.settings) {
-      setMaintenanceMode(Boolean(data.settings.maintenanceMode));
-      setMaintenanceMessage(data.settings.maintenanceMessage || "");
-      setAnnouncementBanner(data.settings.announcementBanner || "");
-      setDefaultSignupCredits(data.settings.defaultSignupCredits || 1500);
-    }
-  }, [data]);
+  if (data?.settings && !hasSynced) {
+    setHasSynced(true);
+    setMaintenanceMode(Boolean(data.settings.maintenanceMode));
+    setMaintenanceMessage(data.settings.maintenanceMessage || "");
+    setAnnouncementBanner(data.settings.announcementBanner || "");
+    setDefaultSignupCredits(data.settings.defaultSignupCredits || 1500);
+  }
 
   const updateSettingMutation = useMutation({
-    mutationFn: async ({ key, value }: { key: string; value: any }) => {
+    mutationFn: async ({ key, value }: { key: string; value: unknown }) => {
       return api.post("/api/admin/settings", { key, value });
     },
     onSuccess: () => {
