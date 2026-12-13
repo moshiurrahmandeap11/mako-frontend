@@ -20,11 +20,11 @@ export default function ContactClient() {
       setSubmitted(true);
       setForm({ name: "", email: "", message: "" });
       toast.success("Inquiry sent successfully!");
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.error ||
-          "Failed to submit message. Please try again.",
-      );
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Failed to submit message. Please try again.";
+      toast.error(message);
     } finally {
       setLoading(false);
     }
