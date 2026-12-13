@@ -32,6 +32,8 @@ interface WidgetConfigState {
   addToCartEnabled: boolean;
   suggestionChips: string[];
   botAvatarUrl: string | null;
+  launcherPromptText: string;
+  showLauncherPrompt: boolean;
 }
 
 export default function WidgetSettingsPage() {
@@ -51,6 +53,8 @@ export default function WidgetSettingsPage() {
       "How can I contact you?",
     ],
     botAvatarUrl: "",
+    launcherPromptText: "Ask with AI",
+    showLauncherPrompt: true,
   });
 
   const [domains, setDomains] = useState<string[]>([]);
@@ -488,6 +492,8 @@ export default function WidgetSettingsPage() {
             "How can I contact you?",
           ],
           botAvatarUrl: null,
+          launcherPromptText: "Ask with AI",
+          showLauncherPrompt: true,
         });
       }
       toast.success("Widget configuration reset to default settings!");
@@ -976,6 +982,43 @@ export default function WidgetSettingsPage() {
               </div>
             </div>
 
+            <div className="pt-2 border-t border-[#E4E5E7] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-medium text-[#222325]">
+                  Floating Launcher Prompt (First Visit)
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showLauncherPrompt}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        showLauncherPrompt: e.target.checked,
+                      })
+                    }
+                    className="w-4 h-4 rounded text-[#1DBF73] focus:ring-[#1DBF73] bg-white border-[#E4E5E7]"
+                  />
+                  <span className="text-xs text-[#62646A]">Enabled</span>
+                </label>
+              </div>
+              <input
+                type="text"
+                maxLength={60}
+                disabled={!config.showLauncherPrompt}
+                placeholder="Ask with AI"
+                value={config.launcherPromptText}
+                onChange={(e) =>
+                  setConfig({ ...config, launcherPromptText: e.target.value })
+                }
+                className="w-full px-3 py-2 bg-white border border-[#E4E5E7] rounded-md text-xs text-[#222325] placeholder-[#74767E] focus:outline-none focus:border-[#1DBF73] disabled:opacity-50"
+              />
+              <p className="text-[11px] text-[#74767E]">
+                Floating bubble shown beside the chatbot button for first-time
+                visitors until they click the widget.
+              </p>
+            </div>
+
             <div className="pt-1">
               <label className="flex items-center gap-2.5 cursor-pointer">
                 <input
@@ -1195,6 +1238,31 @@ export default function WidgetSettingsPage() {
                   </div>
                 </div>
               </div>
+
+              {/* Floating Launcher Prompt Preview */}
+              {config.showLauncherPrompt &&
+                Boolean((config.launcherPromptText || "Ask with AI").trim()) && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: "15px",
+                      right: config.position === "bottom-right" ? "56px" : "auto",
+                      left: config.position === "bottom-left" ? "56px" : "auto",
+                    }}
+                    className="bg-white text-[#0f172a] border border-slate-200 rounded-full px-3 py-1.5 text-[11px] font-medium shadow-sm flex items-center gap-1.5 whitespace-nowrap"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{
+                        backgroundColor:
+                          config.launcherBgColor || config.primaryColor || "#1DBF73",
+                      }}
+                    />
+                    <span>
+                      {(config.launcherPromptText || "Ask with AI").trim()}
+                    </span>
+                  </div>
+                )}
 
               {/* Mini Launcher Button Mockup */}
               <div
