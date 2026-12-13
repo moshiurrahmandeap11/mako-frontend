@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Bug, Upload, CheckCircle2, AlertCircle } from "lucide-react";
+import { X, Bug, Upload, CheckCircle2 } from "lucide-react";
 import Button from "@/components/Button";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
@@ -54,8 +54,11 @@ export default function BugReportModal({ isOpen, onClose }: BugReportModalProps)
 
       setIsSubmitted(true);
       toast.success("Bug report submitted! Thank you.");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.error || "Failed to submit bug report. Please try again.");
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: string } } })?.response?.data
+          ?.error || "Failed to submit bug report. Please try again.";
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -70,18 +73,24 @@ export default function BugReportModal({ isOpen, onClose }: BugReportModalProps)
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      {isOpen && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
+          key="bug-report-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-lg bg-white border border-border-light rounded-md p-6 overflow-hidden text-left"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
         >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="relative w-full max-w-lg bg-white border border-border-light rounded-md p-6 overflow-hidden text-left"
+          >
           {/* Close Button */}
           <button
             onClick={resetForm}
@@ -191,7 +200,8 @@ export default function BugReportModal({ isOpen, onClose }: BugReportModalProps)
             </div>
           )}
         </motion.div>
-      </div>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 }
