@@ -64,6 +64,11 @@ function VerifyEmailForm() {
     setError('');
     setSuccess('');
 
+    if (!email.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
+
     const otpCode = otp.join('');
     if (otpCode.length !== 6) {
       setError('Please enter the full 6-digit OTP code.');
@@ -84,10 +89,10 @@ function VerifyEmailForm() {
 
       setSuccess('Email verified successfully! Redirecting to dashboard...');
       setTimeout(() => {
-        window.location.href = '/dashboard';
+        router.push('/dashboard');
       }, 1000);
-    } catch (err: any) {
-      setError(err.message || 'Invalid or expired OTP code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Invalid or expired OTP code');
     } finally {
       setLoading(false);
     }
@@ -95,6 +100,10 @@ function VerifyEmailForm() {
 
   const handleResend = async () => {
     if (cooldown > 0 || resending) return;
+    if (!email.trim()) {
+      setError('Please enter your email address.');
+      return;
+    }
     setError('');
     setSuccess('');
     setResending(true);
@@ -111,8 +120,8 @@ function VerifyEmailForm() {
 
       setSuccess('A new 6-digit OTP code has been sent to your email.');
       setCooldown(60);
-    } catch (err: any) {
-      setError(err.message || 'Failed to resend code');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to resend code');
     } finally {
       setResending(false);
     }
@@ -145,6 +154,22 @@ function VerifyEmailForm() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {!initialEmail && (
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#62646A] mb-2">
+              Work Email
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="merchant@store.com"
+              className="w-full px-4 py-3 bg-white border border-[#E4E5E7] rounded-xl focus:outline-none focus:border-[#1DBF73] text-[#222325] placeholder-[#74767E] text-sm transition-colors"
+            />
+          </div>
+        )}
+
         <div>
           <label className="block text-xs font-bold uppercase tracking-wider text-[#62646A] mb-3 text-center">
             Enter 6-Digit OTP Code
