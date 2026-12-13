@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/axios";
 import toast from "react-hot-toast";
@@ -20,6 +21,37 @@ import {
 } from "lucide-react";
 import Button from "@/components/Button";
 
+interface AdminBlogItem {
+  id: string;
+  title: string;
+  slug: string;
+  coverImage?: string;
+  category?: string;
+  published: boolean;
+  views?: number;
+  createdAt: string;
+  publishedAt?: string;
+}
+
+interface AdminBlogsResponse {
+  blogs?: AdminBlogItem[];
+  page?: number;
+  totalPages?: number;
+  total?: number;
+  pagination?: {
+    page?: number;
+    limit?: number;
+    totalPages?: number;
+    total?: number;
+  };
+  stats?: {
+    totalBlogs: number;
+    publishedCount: number;
+    draftCount: number;
+    totalViews: number;
+  };
+}
+
 export default function AdminBlogsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
@@ -30,22 +62,20 @@ export default function AdminBlogsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["adminBlogs", page, search, statusFilter],
     queryFn: async () => {
-      const res = await api.get(
+      return api.get(
         "/api/admin/blogs?page=" +
           page +
           "&limit=10&status=" +
           statusFilter +
           "&search=" +
           encodeURIComponent(search)
-      );
-      return res.data;
+      ) as Promise<AdminBlogsResponse>;
     },
   });
 
   const toggleStatusMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.patch("/api/admin/blogs/" + id + "/status");
-      return res.data;
+      return api.patch("/api/admin/blogs/" + id + "/status") as Promise<{ published?: boolean }>;
     },
     onSuccess: (data) => {
       toast.success(
@@ -55,23 +85,22 @@ export default function AdminBlogsPage() {
       );
       queryClient.invalidateQueries({ queryKey: ["adminBlogs"] });
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.error || "Failed to update status.");
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to update status.");
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await api.delete("/api/admin/blogs/" + id);
-      return res.data;
+      return api.delete("/api/admin/blogs/" + id);
     },
     onSuccess: () => {
       toast.success("Blog deleted permanently.");
       setDeleteModalId(null);
       queryClient.invalidateQueries({ queryKey: ["adminBlogs"] });
     },
-    onError: (err: any) => {
-      toast.error(err?.response?.data?.error || "Failed to delete blog.");
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to delete blog.");
     },
   });
 
@@ -210,14 +239,17 @@ export default function AdminBlogsPage() {
                   </td>
                 </tr>
               ) : (
-                blogs.map((b: any) => (
+                blogs.map((b: AdminBlogItem) => (
                   <tr key={b.id} className="hover:bg-[#F9FAFB] transition-colors">
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         {b.coverImage ? (
-                          <img
+                          <Image
                             src={b.coverImage}
                             alt={b.title}
+                            width={48}
+                            height={40}
+                            unoptimized
                             className="w-12 h-10 object-cover rounded-md border border-[#E4E5E7] shrink-0"
                           />
                         ) : (
@@ -263,7 +295,7 @@ export default function AdminBlogsPage() {
                     </td>
 
                     <td className="px-4 py-4 font-medium text-[#222325]">
-                      {b.views.toLocaleString()}
+                      {(b.views ?? 0).toLocaleString()}
                     </td>
 
                     <td className="px-4 py-4 text-[#74767E] whitespace-nowrap text-[11px]">
@@ -312,10 +344,10 @@ export default function AdminBlogsPage() {
         </div>
 
         {/* Pagination */}
-        {data?.totalPages > 1 && (
+        {(data?.totalPages ?? 0) > 1 && (
           <div className="p-4 bg-[#F9FAFB] border-t border-[#E4E5E7] flex items-center justify-between">
             <span className="text-xs text-[#74767E]">
-              Showing page {data.page} of {data.totalPages} ({data.total} total blogs)
+              Showing page {data?.page ?? 1} of {data?.totalPages ?? 1} ({data?.total ?? 0} total blogs)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -326,8 +358,8 @@ export default function AdminBlogsPage() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
-                onClick={() => setPage((p) => Math.min(data.totalPages, p + 1))}
-                disabled={page >= data.totalPages}
+                onClick={() => setPage((p) => Math.min(data?.totalPages ?? 1, p + 1))}
+                disabled={page >= (data?.totalPages ?? 1)}
                 className="p-1.5 border border-[#E4E5E7] rounded-md bg-white hover:bg-[#F4F4F5] disabled:opacity-40"
               >
                 <ChevronRight className="w-4 h-4" />
