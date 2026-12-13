@@ -70,6 +70,15 @@ interface ConversationItem {
   messages?: ConversationMessage[];
 }
 
+function stripMarkdownPreview(text: string): string {
+  return (text || "")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export default function ConversationsPage() {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -177,7 +186,9 @@ export default function ConversationsPage() {
                     </div>
 
                     <p className="text-xs text-[#62646A] line-clamp-1">
-                      {lastMessage?.content || 'No messages'}
+                      {lastMessage?.content
+                        ? stripMarkdownPreview(lastMessage.content)
+                        : 'No messages'}
                     </p>
 
                     <div className="flex items-center justify-between pt-1 text-[10px] text-[#74767E]">
