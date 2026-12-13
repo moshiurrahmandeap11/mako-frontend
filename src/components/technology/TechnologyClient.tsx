@@ -1,7 +1,6 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Database, Cpu, Shield, Zap, Code, Camera, LucideIcon } from "lucide-react";
 import Button from "@/components/Button";
 
 interface TechSpec {
@@ -15,24 +14,6 @@ export default function TechnologyClient({
 }: {
   techSpecs: TechSpec[];
 }) {
-  const getIcon = (name: string): LucideIcon => {
-    switch (name) {
-      case "Database":
-        return Database;
-      case "Cpu":
-        return Cpu;
-      case "Shield":
-        return Shield;
-      case "Zap":
-        return Zap;
-      case "Camera":
-        return Camera;
-      case "Code":
-      default:
-        return Code;
-    }
-  };
-
   return (
     <div className="relative min-h-screen bg-white text-text-main flex flex-col overflow-hidden">
       <main className="relative z-10 flex-1 px-6 lg:px-0 lg:max-w-9/12 mx-auto w-full py-6 flex flex-col">
@@ -51,25 +32,22 @@ export default function TechnologyClient({
 
         {/* Technology Specs Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {techSpecs.map((spec, idx) => {
-            const Icon = getIcon(spec.iconName);
-            return (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: idx * 0.1 }}
-                className="group relative p-8 bg-white border border-border-light rounded-md hover:border-[#1DBF73] transition-all duration-300 text-left"
-              >
-                <h3 className="text-lg font-bold text-text-main mb-3">
-                  {spec.title}
-                </h3>
-                <p className="text-text-main text-sm leading-relaxed font-normal">
-                  {spec.desc}
-                </p>
-              </motion.div>
-            );
-          })}
+          {techSpecs.map((spec, idx) => (
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: idx * 0.1 }}
+              className="group relative p-8 bg-white border border-border-light rounded-md hover:border-[#1DBF73] transition-all duration-300 text-left"
+            >
+              <h3 className="text-lg font-bold text-text-main mb-3">
+                {spec.title}
+              </h3>
+              <p className="text-text-main text-sm leading-relaxed font-normal">
+                {spec.desc}
+              </p>
+            </motion.div>
+          ))}
         </div>
 
         {/* Technical Footer */}
@@ -88,7 +66,7 @@ export default function TechnologyClient({
             </p>
           </div>
           <div className="flex gap-4 w-full sm:w-auto">
-            <Button href="/docs" variant="primary" className="w-full sm:w-auto">
+            <Button href="/installation" variant="primary" className="w-full sm:w-auto">
               Explore Documentation
             </Button>
           </div>
