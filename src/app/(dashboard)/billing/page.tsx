@@ -10,7 +10,8 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import toast from "react-hot-toast";
 
 interface BillingMerchant {
@@ -35,40 +36,36 @@ interface BillingInvoice {
 }
 
 export default function BillingPage() {
-  const [merchant, setMerchant] = useState<BillingMerchant | null>(null);
-  const [invoices, setInvoices] = useState<BillingInvoice[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadingInvoices, setLoadingInvoices] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [topupLoading, setTopupLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let active = true;
-    const initBilling = async () => {
-      try {
-        const [profileData, invoicesData] = await Promise.all([
-          fetchApi<{ merchant?: BillingMerchant }>("/api/merchant/me"),
-          fetchApi<{ invoices?: BillingInvoice[] }>("/api/billing/invoices").catch(() => ({ invoices: [] })),
-        ]);
-        if (!active) return;
-        setMerchant(profileData.merchant ?? null);
-        setInvoices(invoicesData.invoices || []);
-      } catch (err: unknown) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to fetch merchant details.");
-      } finally {
-        if (active) {
-          setLoading(false);
-          setLoadingInvoices(false);
-        }
-      }
-    };
-    initBilling();
-    return () => {
-      active = false;
-    };
-  }, []);
+  const {
+    data: profileData,
+    isLoading: loading,
+    error: profileError,
+  } = useQuery({
+    queryKey: ["merchantProfile"],
+    queryFn: () => fetchApi<{ merchant?: BillingMerchant }>("/api/merchant/me"),
+  });
+
+  const { data: invoicesData, isLoading: loadingInvoices } = useQuery({
+    queryKey: ["billingInvoices"],
+    queryFn: () =>
+      fetchApi<{ invoices?: BillingInvoice[] }>("/api/billing/invoices").catch(
+        () => ({ invoices: [] }),
+      ),
+  });
+
+  const merchant = profileData?.merchant ?? null;
+  const invoices = invoicesData?.invoices || [];
+  const displayError =
+    error ||
+    (profileError instanceof Error
+      ? profileError.message
+      : profileError
+        ? "Failed to fetch merchant details."
+        : "");
 
   const handleOneTimeTopup = async (tier: "STARTER" | "PRO") => {
     setTopupLoading(tier);
@@ -200,10 +197,10 @@ export default function BillingPage() {
         </p>
       </div>
 
-      {error && (
+      {displayError && (
         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-md flex items-center gap-3 font-normal">
           <ShieldAlert className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          <span>{error}</span>
+          <span>{displayError}</span>
         </div>
       )}
 
@@ -289,16 +286,18 @@ export default function BillingPage() {
                         )}
                       </span>
                     </Button>
-                    <Button
-                      href="/pricing"
-                      variant="secondary"
-                      className="text-[#222325] border-[#E4E5E7] !font-normal text-xs sm:text-sm"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span>Change Plan / Upgrade</span>
-                        <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-                      </span>
-                    </Button>
+                    {currentTier !== "ENTERPRISE" && (
+                      <Button
+                        href="/pricing"
+                        variant="secondary"
+                        className="text-[#222325] border-[#E4E5E7] !font-normal text-xs sm:text-sm"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span>Change Plan / Upgrade</span>
+                          <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                        </span>
+                      </Button>
+                    )}
                   </div>
                   <p className="text-[11px] text-[#74767E] flex items-center gap-1.5 mt-0.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#1DBF73]" />
